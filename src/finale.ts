@@ -6,6 +6,7 @@ import type { DishId } from './data';
 import { INK, LIFT, LIGHTS, T, WALL, box, circ, drawDish, drawPerson, drawStore, ell, line } from './draw';
 import type { Extra, Look } from './draw';
 import type { Game } from './game';
+import { tr } from './i18n';
 
 type C = CanvasRenderingContext2D;
 
@@ -399,7 +400,7 @@ export const finale = (g: Game, t: number, now: number): Extra => {
           c.font = "20px 'Bangers', Impact, sans-serif";
           c.textAlign = 'center';
           c.fillStyle = INK;
-          c.fillText('PUSTO...', TABLE_CX * T, top + 2);
+          c.fillText(tr('PUSTO...'), TABLE_CX * T, top + 2);
         }
       }),
     });

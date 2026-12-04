@@ -4,6 +4,7 @@ import { BURN_TIME, COOK_TIME, ITEM_NAME, STATION_NAME, WORK, WORK_TIME, cookOut
 import type { DishId, ItemId, StationId } from './data';
 import { COLS, DASH_COOLDOWN, ROUND_TIME, ROWS, isVessel, mk, warmth } from './game';
 import type { Game, Item, Tile } from './game';
+import { tr } from './i18n';
 
 type C = CanvasRenderingContext2D;
 
@@ -606,10 +607,13 @@ const block = (c: C, x: number, y: number, side: string, top: string): void => {
   line(c, [x + 10, y + 8.5, x + 26, y + 8.5], 'rgba(255,255,255,0.7)', 2.5);
 };
 
-const label = (c: C, text: string, x: number, y: number): void => {
+const label = (c: C, polish: string, x: number, y: number): void => {
+  const text = tr(polish);
   c.font = '800 11px system-ui, sans-serif';
   c.textAlign = 'center';
   c.textBaseline = 'middle';
+  // A long word gets smaller letters, to stay on its own tile.
+  if (c.measureText(text).width + 9 > T - 3) c.font = '800 9.5px system-ui, sans-serif';
   const w = c.measureText(text).width + 9;
   c.lineWidth = 2;
   box(c, x - w / 2, y - 7, w, 14, 4, '#fffbe8');
@@ -1118,7 +1122,8 @@ const drawPlayer = (c: C, g: Game, now: number): void => {
   }
 };
 
-export const drawFloat = (c: C, f: Game['floats'][number]): void => {
+export const drawFloat = (c: C, float: Game['floats'][number]): void => {
+  const f = { ...float, text: tr(float.text) };
   const x = f.x * T;
   const y = WALL + f.y * T;
   c.textAlign = 'center';

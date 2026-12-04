@@ -2,7 +2,7 @@
 
 A one-player comic-book 2.5D kitchen game for day 4 of [Advent of AI Slop](https://advent-of-slop.quesma.com),
 "Cooking a dish". Grandma is alone in the kitchen on Christmas Eve: cook pierogi, barszcz, makowiec, kutia and fried
-carp, step by step, and have them all put away before the first star appears. The page is in Polish.
+carp, step by step, and have them all put away before the first star appears. The page is in Polish, with a switch to English.
 
 Play: https://ogrodmichal.github.io/advent-of-slop-04-cooking-a-dish/
 

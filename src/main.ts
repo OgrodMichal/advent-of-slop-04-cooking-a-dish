@@ -8,6 +8,7 @@ import { callHelp, dash, fullTable, interact, newGame, startWork, throwItem, upd
 import type { GameEvent } from './game';
 import { FINALE_LENGTH, finale } from './finale';
 import { helpers } from './help';
+import { getLang, setLang, tr } from './i18n';
 import { createMusic } from './music';
 
 const app = document.querySelector<HTMLElement>('#app');
@@ -16,15 +17,25 @@ if (app === null) throw new Error('Missing #app in index.html');
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text = ''): HTMLElementTagNameMap[K] => {
   const node = document.createElement(tag);
   if (className !== '') node.className = className;
-  if (text !== '') node.textContent = text;
+  if (text !== '') {
+    node.textContent = tr(text);
+    shown.push({ node, pl: text, attr: null });
+  }
   return node;
+};
+
+/** Every text on the page with the Polish it came from, so that the language can change under it. */
+const shown: { node: HTMLElement; pl: string; attr: string | null }[] = [];
+const attr = (node: HTMLElement, name: string, pl: string): void => {
+  node.setAttribute(name, tr(pl));
+  shown.push({ node, pl, attr: name });
 };
 
 const icon = (kind: 'item' | 'station' | 'dish' | 'store', id: string, title: string, className = 'ico'): HTMLImageElement => {
   const img = el('img', className);
   img.src = iconURL(kind, id);
-  img.alt = title;
-  img.title = title;
+  attr(img, 'alt', title);
+  attr(img, 'title', title);
   return img;
 };
 
@@ -64,12 +75,13 @@ const timeValue = el('b', '', '5:00');
 timeBox.append(el('span', '', 'Do pierwszej gwiazdki'), timeValue);
 const helpButton = el('button', 'ghost help', 'Nie wyrobię się, potrzebna pomoc!');
 const pauseButton = el('button', 'ghost', 'Pauza (P)');
+const langButton = el('button', 'ghost lang');
 const musicButton = el('button', 'ghost');
 const soundButton = el('button', 'ghost');
-hud.append(brand, scoreBox, timeBox, helpButton, pauseButton, musicButton, soundButton);
+hud.append(brand, scoreBox, timeBox, helpButton, pauseButton, musicButton, soundButton, langButton);
 
 const listBox = el('section', 'orders');
-listBox.setAttribute('aria-label', 'Dania na wigilijny stół');
+attr(listBox, 'aria-label', 'Dania na wigilijny stół');
 
 const stage = el('div', 'stage');
 const canvas = el('canvas');
@@ -89,8 +101,9 @@ pads.append(dashButton, throwButton, workButton, grabButton);
 touch.append(stick, pads);
 
 const hint = el('p', 'hint');
-hint.innerHTML =
+const HINT =
   '<kbd>WASD</kbd> / <kbd>strzałki</kbd> ruch · <kbd>Spacja</kbd> weź, odłóż, połącz · <kbd>E</kbd> krój, zagniataj, miel · <kbd>Shift</kbd> zryw · <kbd>F</kbd> rzut · <kbd>P</kbd> pauza';
+hint.innerHTML = tr(HINT);
 
 const side = el('aside', 'side');
 const legend = el('p', 'legend');
@@ -137,8 +150,8 @@ const music = createMusic();
 
 /** The sound switch silences everything, carols too. The carols have a switch of their own as well. */
 const showSound = (): void => {
-  soundButton.textContent = muted ? 'Dźwięk: wył.' : 'Dźwięk: wł.';
-  musicButton.textContent = carols && !muted ? 'Kolędy: wł.' : 'Kolędy: wył.';
+  soundButton.textContent = tr(muted ? 'Dźwięk: wył.' : 'Dźwięk: wł.');
+  musicButton.textContent = tr(carols && !muted ? 'Kolędy: wł.' : 'Kolędy: wył.');
   music.set(carols && !muted);
 };
 showSound();
@@ -185,6 +198,8 @@ let game = newGame();
 let mode: 'start' | 'play' | 'pause' | 'finale' | 'end' = 'start';
 /** Seconds since the cooking stopped and the family came in, or null while it is still going on. */
 let finaleTime: number | null = null;
+/** The game that set the record, so that showing its result again still says so. */
+let recordIn: typeof game | null = null;
 let best = Number(read('overpieroged-best') ?? 0) || 0;
 
 const keys = new Set<string>();
@@ -239,8 +254,9 @@ const show = (next: typeof mode): void => {
     skip.addEventListener('click', () => show('end'));
     overlay.append(skip);
   } else if (next === 'end') {
-    const record = game.score > best;
+    const record = game.score > best || recordIn === game;
     if (record) {
+      recordIn = game;
       best = game.score;
       write('overpieroged-best', String(best));
     }
@@ -254,18 +270,18 @@ const show = (next: typeof mode): void => {
       const row = el('li');
       row.append(
         icon('store', dish.id, dish.store, 'ico'),
-        el('strong', '', `${dish.name}: ${kept.length}/${dish.target}`),
-        el('span', '', dish.hot && kept.length > 0 ? `ciepłe ${warm}, zimne ${kept.length - warm}` : ''),
+        el('strong', '', `${tr(dish.name)}: ${kept.length}/${dish.target}`),
+        el('span', '', dish.hot && kept.length > 0 ? `${tr('ciepłe')} ${warm}, ${tr('zimne')} ${kept.length - warm}` : ''),
       );
       table.append(row);
     }
     const again = el('button', 'primary', 'Jeszcze raz');
     again.addEventListener('click', start);
-    const bonus = game.help !== null ? ' Z pomocą kucharek: ich dania są bez punktów.' : fullTable(game) ? ` (komplet +${FULL_TABLE_BONUS}${game.early !== null && game.early > 0 ? `, czas +${game.early}` : ''})` : '';
+    const bonus = game.help !== null ? ` ${tr('Z pomocą kucharek: ich dania są bez punktów.')}` : fullTable(game) ? ` (${tr('komplet')} +${FULL_TABLE_BONUS}${game.early !== null && game.early > 0 ? `, ${tr('czas')} +${game.early}` : ''})` : '';
     const left = el('div', 'col');
     left.append(el('h2', '', 'Pierwsza gwiazdka!'), el('p', 'stars', '★'.repeat(stars) + '☆'.repeat(3 - stars)), el('p', 'lead', verdict));
     const right = el('div', 'col');
-    right.append(el('p', 'result', `Punkty: ${game.score}`), el('p', 'small', `${bonus} ${record ? 'Nowy rekord!' : `Rekord: ${best}`}`.trim()), again);
+    right.append(el('p', 'result', `${tr('Punkty')}: ${game.score}`), el('p', 'small', `${bonus} ${record ? tr('Nowy rekord!') : `${tr('Rekord')}: ${best}`}`.trim()), again);
     const box = el('div', 'panel');
     box.append(left, table, right);
     overlay.append(box);
@@ -296,7 +312,7 @@ for (const dish of DISHES) {
   head.append(icon('dish', dish.id, dish.name, 'ico big'), el('strong', '', dish.name), row, count);
   pips.set(dish.id, row);
   counts.set(dish.id, count);
-  card.title = dish.hot ? 'Na ciepło: stygnie, rób na końcu' : 'Może stygnąć: rób najpierw';
+  attr(card, 'title', dish.hot ? 'Na ciepło: stygnie, rób na końcu' : 'Może stygnąć: rób najpierw');
   card.append(head, recipe(dish));
   listBox.append(card);
 }
@@ -320,16 +336,43 @@ const renderList = (): void => {
       if (!(pip instanceof HTMLElement)) return;
       if (at === undefined) {
         pip.style.background = '';
-        pip.title = 'do zrobienia';
+        pip.title = tr('do zrobienia');
         return;
       }
       const warm = warmth(game, at);
       const mixTo = (cold: number, hot: number): number => Math.round(cold + (hot - cold) * warm);
       pip.style.background = dish.hot ? `rgb(${mixTo(45, 255)},${mixTo(127, 90)},${mixTo(214, 31)})` : '#1f9d4d';
-      pip.title = dish.hot ? (warm > 0.3 ? 'ciepłe' : 'wystygło') : 'gotowe';
+      pip.title = tr(dish.hot ? (warm > 0.3 ? 'ciepłe' : 'wystygło') : 'gotowe');
     });
   }
 };
+
+// The language: Polish, or English at a click. Everything already on the page is said again.
+
+const TITLE = 'Overpieroged: wigilijna gorączka w kuchni';
+const applyLang = (): void => {
+  for (let i = shown.length - 1; i >= 0; i--) {
+    const entry = shown[i];
+    if (entry === undefined) continue;
+    if (!entry.node.isConnected) shown.splice(i, 1);
+    else if (entry.attr !== null) entry.node.setAttribute(entry.attr, tr(entry.pl));
+    else if (entry.node.childElementCount === 0) entry.node.textContent = tr(entry.pl);
+  }
+  hint.innerHTML = tr(HINT);
+  langButton.textContent = getLang() === 'pl' ? 'English' : 'Polski';
+  langButton.lang = getLang() === 'pl' ? 'en' : 'pl';
+  document.documentElement.lang = getLang();
+  document.title = tr(TITLE);
+  showSound();
+};
+langButton.addEventListener('click', () => {
+  setLang(getLang() === 'pl' ? 'en' : 'pl');
+  write('overpieroged-lang', getLang());
+  applyLang();
+  // The panel over the kitchen is built anew, in the other language.
+  if (mode !== 'play') show(mode);
+});
+if (read('overpieroged-lang') === 'en') setLang('en');
 
 // Keys and touch.
 
@@ -395,7 +438,7 @@ helpButton.addEventListener('click', () => {
   if (mode === 'play') callHelp(game);
 });
 // A clicked button keeps the keyboard, and Space or Enter in the game would then press it again.
-for (const button of [soundButton, musicButton, pauseButton, helpButton]) button.addEventListener('click', () => button.blur());
+for (const button of [soundButton, musicButton, pauseButton, helpButton, langButton]) button.addEventListener('click', () => button.blur());
 
 const moveStick = (event: PointerEvent): void => {
   const rect = stick.getBoundingClientRect();
@@ -481,6 +524,7 @@ const frame = (now: number): void => {
   requestAnimationFrame(frame);
 };
 
+applyLang();
 show('start');
 requestAnimationFrame(frame);
 // The comic lettering on the canvas appears once the font is there.
