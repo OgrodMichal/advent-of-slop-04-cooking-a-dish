@@ -8,7 +8,10 @@ import type { Game, Item, Tile } from './game';
 type C = CanvasRenderingContext2D;
 
 export const T = 64;
-export const WALL = 64;
+/** How far the furniture stands up from the floor, on screen. */
+export const LIFT = 24;
+/** The wall above the kitchen. Its lowest part is behind the top row of furniture. */
+export const WALL = 64 + LIFT;
 export const VIEW_W = COLS * T;
 export const VIEW_H = WALL + ROWS * T;
 
@@ -382,7 +385,7 @@ export const drawItem = (c: C, it: Item, x: number, y: number, size: number): vo
     station(c, it.type, it.parts.length > 0);
     it.parts.forEach((part, i) => {
       const spread = it.parts.length === 1 ? 0 : 0.24;
-      paintItem(c, part, (i * 2 - (it.parts.length - 1)) * spread, 0, it.parts.length === 1 ? 0.5 : 0.36);
+      paintItem(c, part, (i * 2 - (it.parts.length - 1)) * spread, -0.1, it.parts.length === 1 ? 0.46 : 0.34);
     });
   } else item(c, it.type);
   c.restore();
@@ -428,18 +431,25 @@ const station = (c: C, kind: StationId, hot: boolean): void => {
       circ(c, 0.86, -0.5, 0.13, '#c98f54');
       break;
     case 'pot':
-      box(c, -0.92, -0.14, 0.3, 0.28, 0.08, '#5d6873');
-      box(c, 0.62, -0.14, 0.3, 0.28, 0.08, '#5d6873');
-      circ(c, 0, 0, 0.7, '#8d99a6');
-      circ(c, 0, 0, 0.56, hot ? '#cfe6f2' : '#aab8c4');
+      // A cylinder: the bottom, the wall, then the rim with what is inside.
+      box(c, -0.96, -0.2, 0.3, 0.24, 0.08, '#5d6873');
+      box(c, 0.66, -0.2, 0.3, 0.24, 0.08, '#5d6873');
+      ell(c, 0, 0.36, 0.7, 0.5, 0, '#6c7886');
+      c.fillStyle = '#6c7886';
+      c.fillRect(-0.7, -0.14, 1.4, 0.5);
+      line(c, [-0.7, -0.14, -0.7, 0.36], INK, 0.11);
+      line(c, [0.7, -0.14, 0.7, 0.36], INK, 0.11);
+      ell(c, 0, -0.14, 0.7, 0.5, 0, '#aeb9c6');
+      ell(c, 0, -0.12, 0.56, 0.38, 0, hot ? '#cfe6f2' : '#8d99a6');
       break;
     case 'pan':
       c.save();
-      c.rotate(0.6);
-      box(c, 0.5, -0.1, 0.5, 0.2, 0.08, '#5b3a22');
+      c.rotate(0.5);
+      box(c, 0.5, -0.1, 0.56, 0.2, 0.08, '#8a4a1c');
       c.restore();
-      circ(c, 0, 0, 0.66, '#2c2c30');
-      circ(c, 0, 0, 0.52, hot ? '#6a5a3a' : '#45454b');
+      ell(c, 0, 0.1, 0.68, 0.5, 0, '#1c1c20');
+      ell(c, 0, -0.04, 0.68, 0.5, 0, '#3a3a40');
+      ell(c, 0, -0.02, 0.54, 0.38, 0, hot ? '#7a6238' : '#55555c');
       break;
     case 'oven':
       box(c, -0.84, -0.78, 1.68, 1.56, 0.12, '#565c66');
@@ -470,18 +480,19 @@ const mix = (a: readonly number[], b: readonly number[], t: number): string => {
 const LIGHTS = ['#e2ab2f', '#b8232f', '#3fa35b', '#3f77b5'];
 
 const drawWall = (c: C, g: Game, now: number): void => {
+  const ART = 64;
   c.fillStyle = '#ffe3b0';
   c.fillRect(0, 0, VIEW_W, WALL);
   c.fillStyle = 'rgba(214,30,46,0.16)';
-  for (let x = 0; x < VIEW_W; x += 32) c.fillRect(x, 0, 16, WALL);
-  shade(c, 0, WALL / 2, VIEW_W, WALL / 2, 0.1);
+  for (let x = 0; x < VIEW_W; x += 32) c.fillRect(x, 0, 16, ART);
+  shade(c, 0, ART / 2, VIEW_W, ART / 2, 0.1);
   c.fillStyle = INK;
-  c.fillRect(0, WALL - 6, VIEW_W, 6);
+  c.fillRect(0, ART - 6, VIEW_W, 6);
 
   const dusk = 1 - g.timeLeft / ROUND_TIME;
   for (const wx of [T * 2.5, T * 8.5]) {
     const w = T * 2;
-    const h = WALL - 24;
+    const h = ART - 24;
     c.lineWidth = 3;
     box(c, wx - 5, 6, w + 10, h + 10, 4, '#8a4a1c');
     const sky = c.createLinearGradient(0, 11, 0, 11 + h);
@@ -580,12 +591,18 @@ const drawWall = (c: C, g: Game, now: number): void => {
   }
 };
 
-/** A piece of furniture: a dark front, a lighter top, dots in the shade, a streak of light. */
+/**
+ * A piece of furniture, seen from the front and a little from above: its top, lifted off the floor, and under
+ * it the front that faces the room. (x, y) is the corner of the top.
+ */
 const block = (c: C, x: number, y: number, side: string, top: string): void => {
   c.lineWidth = 3;
-  box(c, x + 1.5, y + 1.5, T - 3, T - 3, 9, side);
-  box(c, x + 4.5, y + 4, T - 9, T - 13, 6, top, null);
-  shade(c, x + 4.5, y + T / 2, T - 9, T / 2 - 9, 0.12, 6);
+  box(c, x + 1.5, y + T - 12, T - 3, LIFT + 10.5, 6, side);
+  shade(c, x + 1.5, y + T, T - 3, LIFT - 1.5, 0.18, 4);
+  line(c, [x + 9, y + T + LIFT - 7, x + T - 9, y + T + LIFT - 7], 'rgba(26,18,16,0.35)', 2);
+  c.lineWidth = 3;
+  box(c, x + 1.5, y + 1.5, T - 3, T - 3, 9, top);
+  shade(c, x + 4.5, y + T / 2, T - 9, T / 2 - 6, 0.1, 6);
   line(c, [x + 10, y + 8.5, x + 26, y + 8.5], 'rgba(255,255,255,0.7)', 2.5);
 };
 
@@ -652,7 +669,7 @@ const store = (c: C, dish: DishId, count: number): void => {
         c.translate(x, 0.16);
         c.scale(0.4, 0.4);
         station(c, 'pot', true);
-        circ(c, 0, 0, 0.56, '#c8102e');
+        ell(c, 0, -0.12, 0.56, 0.38, 0, '#c8102e');
         c.restore();
       }
       break;
@@ -712,7 +729,7 @@ export const drawStore = (c: C, dish: DishId, count: number, x: number, y: numbe
 /** The corners nobody can reach: a Christmas tree on top, presents at the bottom. */
 const drawDecor = (c: C, tx: number, ty: number, now: number): void => {
   const x = tx * T;
-  const y = WALL + ty * T;
+  const y = WALL + ty * T - LIFT;
   const cx = x + T / 2;
   block(c, x, y, '#b8551a', '#ffb347');
   c.lineWidth = 2.5;
@@ -775,7 +792,7 @@ const drawDecor = (c: C, tx: number, ty: number, now: number): void => {
 
 const drawTile = (c: C, g: Game, tile: Tile, tx: number, ty: number, now: number): void => {
   const x = tx * T;
-  const y = WALL + ty * T;
+  const y = WALL + ty * T - LIFT;
   const cx = x + T / 2;
   const cy = y + T / 2;
   const it = tile.item;
@@ -787,6 +804,7 @@ const drawTile = (c: C, g: Game, tile: Tile, tx: number, ty: number, now: number
   }
   if (tile.kind === 'stove') {
     block(c, x, y, '#2a2c33', '#565b68');
+    for (const dx of [-14, 0, 14]) circ(c, cx + dx, y + T + LIFT / 2 - 1, 3.5, '#d7dbe0');
     c.lineWidth = 3;
     const lit = it !== null && isVessel(it) && it.phase !== 'burnt' && (it.phase === 'done' || cookOutput(it.type, it.parts) !== null);
     circ(c, cx, cy - 2, 23, lit ? '#ff5a1f' : '#26272b');
@@ -794,6 +812,10 @@ const drawTile = (c: C, g: Game, tile: Tile, tx: number, ty: number, now: number
   } else if (tile.kind === 'oven') {
     block(c, x, y, '#2a2c33', '#565b68');
     drawStation(c, 'oven', cx, cy - 2, 56, it !== null && tile.phase !== 'burnt');
+    // The oven door, glowing when something bakes.
+    c.lineWidth = 2.5;
+    box(c, x + 9, y + T + 3, T - 18, LIFT - 9, 4, it !== null && tile.phase !== 'burnt' ? '#ff9a3c' : '#16181d');
+    line(c, [x + 14, y + T + 6.5, x + T - 14, y + T + 6.5], '#d7dbe0', 2.5);
   } else if (tile.kind === 'store' && tile.store !== null) {
     const dish = dishById(tile.store);
     const kept = g.stored[dish.id];
@@ -899,52 +921,111 @@ const drawTile = (c: C, g: Game, tile: Tile, tx: number, ty: number, now: number
   }
 };
 
+/** The cook, standing up, with her feet at the point where she is. */
 const drawPlayer = (c: C, g: Game, now: number): void => {
   const p = g.player;
   const x = p.x * T;
-  const y = WALL + p.y * T;
-  const swing = p.moving ? Math.sin(p.walk * 14) * 4 : 0;
-  const chop = p.working ? Math.sin(now * 28) * 3 : 0;
+  const feet = WALL + p.y * T + 9;
   const fast = Math.min(1, Math.max(0, (Math.hypot(p.vx, p.vy) - 5) / 8));
-  ell(c, x + 3, y + 7, 22, 18, 0, 'rgba(26,18,16,0.3)', null);
+  const bob = p.moving ? Math.abs(Math.sin(p.walk * 14)) * 3 : 0;
+  const pace = p.moving ? Math.sin(p.walk * 14) * 4 : 0;
+  const chop = p.working ? Math.sin(now * 28) * 3 : 0;
+  const away = p.fy < -0.45;
+  const held = p.held;
+  const carry = (): void => {
+    if (held === null) return;
+    // Facing away she lifts it over her head, so that it can still be seen; otherwise it is at her chest.
+    const up = away ? 62 : 31;
+    drawItem(c, held, x + p.fx * 17, feet - up - bob + p.fy * 4, isVessel(held) ? 44 : 32);
+  };
+
+  ell(c, x + 2, feet, 19, 8, 0, 'rgba(26,18,16,0.3)', null);
+  if (away) carry();
   c.save();
-  c.translate(x, y);
-  c.rotate(Math.atan2(p.fy, p.fx));
-  c.scale(1 + fast * 0.3, 1 - fast * 0.2);
+  c.translate(x, feet);
+  c.rotate(fast * 0.22 * Math.sign(p.vx));
+  c.lineWidth = 2.5;
+  ell(c, -7 + pace * 0.6, -2, 6.5, 4.5, 0, '#5e2f10');
+  ell(c, 7 - pace * 0.6, -2, 6.5, 4.5, 0, '#5e2f10');
+  c.translate(0, -bob);
   c.lineWidth = 3;
-  circ(c, 0, 0, 19, '#2d7fd6');
-  ell(c, 6, 0, 12, 14, 0, '#ffffff');
-  const spread = p.held === null ? 12 : 9;
-  const forward = p.held === null ? 17 : 21;
-  circ(c, forward + chop + swing * 0.5, -spread, 5.5, '#ffcf9e');
-  circ(c, forward - chop - swing * 0.5, spread, 5.5, '#ffcf9e');
-  circ(c, 0, 0, 13.5, '#ffcf9e');
-  c.lineWidth = 1.5;
-  for (const side of [-1, 1]) {
-    circ(c, 6.5, side * 5.5, 3.6, '#ffffff');
-    circ(c, 7.8, side * 5.5, 1.7, INK, null);
+  // The dress and the apron.
+  c.beginPath();
+  c.roundRect(-14, -31, 28, 28, [11, 11, 5, 5]);
+  c.fillStyle = '#2d7fd6';
+  c.fill();
+  c.strokeStyle = INK;
+  c.stroke();
+  if (away) {
+    line(c, [-9, -19, 9, -19], '#ffffff', 3);
+    circ(c, 0, -19, 3.2, '#ffffff');
+  } else {
+    c.lineWidth = 2;
+    c.beginPath();
+    c.roundRect(-8.5 + p.fx * 4, -25, 17, 20, 5);
+    c.fillStyle = '#ffffff';
+    c.fill();
+    c.stroke();
   }
+  // The hands: at her sides, or together under what she carries.
+  c.lineWidth = 2.5;
+  const reach = held === null ? 0 : 1;
+  for (const side of [-1, 1]) {
+    const hx = held !== null && away ? side * 15 : side * (15 - reach * 9) + p.fx * (5 + reach * 9);
+    const hy = (held !== null && away ? -50 : -17 - reach * 5) + p.fy * (3 + reach * 3) + side * chop + (held === null ? side * pace * 0.5 : 0);
+    circ(c, hx, hy, 5, '#ffcf9e');
+  }
+  // The head, and the headscarf with dots.
+  const hx = p.fx * 2.5;
+  const hy = -42;
+  circ(c, hx, hy, 13.5, '#ffcf9e');
   c.lineWidth = 3;
   c.beginPath();
-  c.arc(0, 0, 14, Math.PI * 0.4, Math.PI * 1.6);
+  if (away) c.arc(hx, hy, 14.5, 0, Math.PI * 2);
+  else {
+    c.arc(hx, hy, 14.5, Math.PI * 0.95 - p.fx * 0.35, Math.PI * 2.05 - p.fx * 0.35);
+    c.quadraticCurveTo(hx, hy - 9, hx + Math.cos(Math.PI * 0.95 - p.fx * 0.35) * 14.5, hy + Math.sin(Math.PI * 0.95 - p.fx * 0.35) * 14.5);
+  }
   c.closePath();
   c.fillStyle = '#e0162b';
   c.fill();
   c.strokeStyle = INK;
   c.stroke();
-  for (const [dx, dy] of [
-    [-8, 0],
-    [-5, -7],
-    [-5, 7],
-    [-11, -5],
-    [-11, 5],
-  ] as const)
-    circ(c, dx, dy, 1.6, '#ffffff', null);
+  for (const [dx, dy] of away
+    ? ([
+        [0, 0],
+        [-7, -5],
+        [7, -5],
+        [-6, 6],
+        [6, 6],
+      ] as const)
+    : ([
+        [-8, -8],
+        [0, -11],
+        [8, -8],
+      ] as const))
+    circ(c, hx + dx, hy + dy, 1.6, '#ffffff', null);
+  if (away) {
+    // The knot at the back.
+    c.lineWidth = 2;
+    circ(c, hx, hy + 13, 3.5, '#e0162b');
+  } else {
+    c.lineWidth = 1.5;
+    for (const side of [-1, 1]) {
+      circ(c, hx + side * 5 + p.fx * 4, hy + 2, 3.6, '#ffffff');
+      circ(c, hx + side * 5 + p.fx * 5.4, hy + 2 + Math.max(0, p.fy) * 1.2, 1.7, INK, null);
+      circ(c, hx + side * 9 + p.fx * 3, hy + 7, 2.2, 'rgba(224,22,43,0.35)', null);
+    }
+    c.beginPath();
+    c.arc(hx + p.fx * 4, hy + 6, 3.2, 0.15 * Math.PI, 0.85 * Math.PI);
+    c.strokeStyle = INK;
+    c.stroke();
+  }
   c.restore();
-  if (p.held !== null) drawItem(c, p.held, x + p.fx * 27, y + p.fy * 27, isVessel(p.held) ? 46 : 34);
+  if (!away) carry();
   if (p.dashWait > 0) {
     c.beginPath();
-    c.arc(x, y, 26, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - p.dashWait / DASH_COOLDOWN));
+    c.ellipse(x, feet, 24, 10, 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - p.dashWait / DASH_COOLDOWN));
     c.strokeStyle = '#ffffff';
     c.lineWidth = 3;
     c.stroke();
@@ -1041,23 +1122,7 @@ export const drawScene = (c: C, g: Game, now: number): void => {
       if (dark) shade(c, tx * T, WALL + ty * T, T, T, 0.07);
     }
   }
-  g.tiles.forEach((row, ty) =>
-    row.forEach((tile, tx) => {
-      if (tile.kind !== 'floor') drawTile(c, g, tile, tx, ty, now);
-    }),
-  );
-  if (g.target !== null && !g.over) {
-    const grow = Math.sin(now * 8) * 1.5;
-    c.strokeStyle = INK;
-    c.lineWidth = 7;
-    c.beginPath();
-    c.roundRect(g.target.x * T + 1 - grow, WALL + g.target.y * T + 1 - grow, T - 2 + grow * 2, T - 2 + grow * 2, 9);
-    c.stroke();
-    c.strokeStyle = '#ffd91a';
-    c.lineWidth = 3.5;
-    c.stroke();
-  }
-  // Speed lines behind a dash.
+  // Speed lines behind a dash, on the floor.
   for (const puff of g.puffs) {
     const speed = Math.hypot(puff.fx, puff.fy) || 1;
     const dx = puff.fx / speed;
@@ -1065,14 +1130,13 @@ export const drawScene = (c: C, g: Game, now: number): void => {
     c.globalAlpha = 1 - puff.age / 0.3;
     for (const side of [-12, 0, 12]) {
       const sx = puff.x * T - dy * side;
-      const sy = WALL + puff.y * T + dx * side;
+      const sy = WALL + puff.y * T - 10 + dx * side * 0.6;
       line(c, [sx, sy, sx - dx * 26, sy - dy * 26], INK, 4.5);
       line(c, [sx, sy, sx - dx * 26, sy - dy * 26], '#ffffff', 2.5);
     }
   }
   c.globalAlpha = 1;
-  const low = g.loose.filter((o) => o.z < 0.3);
-  const high = g.loose.filter((o) => o.z >= 0.3);
+
   const drawLoose = (o: Game['loose'][number]): void => {
     const squeeze = 1 / (1 + o.z * 0.8);
     ell(c, o.x * T + 2, WALL + o.y * T + 9, 13 * squeeze, 6 * squeeze, 0, 'rgba(26,18,16,0.3)', null);
@@ -1082,9 +1146,27 @@ export const drawScene = (c: C, g: Game, now: number): void => {
     drawItem(c, o.item, 0, 0, 30 + o.z * 8);
     c.restore();
   };
-  low.forEach(drawLoose);
-  drawPlayer(c, g, now);
-  high.forEach(drawLoose);
+  // Row by row from the back, and within a row whatever stands nearer comes later.
+  g.tiles.forEach((row, ty) => {
+    row.forEach((tile, tx) => {
+      if (tile.kind === 'floor') return;
+      drawTile(c, g, tile, tx, ty, now);
+      if (g.target !== null && !g.over && g.target.x === tx && g.target.y === ty) {
+        const grow = Math.sin(now * 8) * 1.5;
+        c.strokeStyle = INK;
+        c.lineWidth = 7;
+        c.beginPath();
+        c.roundRect(tx * T + 1 - grow, WALL + ty * T - LIFT + 1 - grow, T - 2 + grow * 2, T - 2 + grow * 2, 9);
+        c.stroke();
+        c.strokeStyle = '#ffd91a';
+        c.lineWidth = 3.5;
+        c.stroke();
+      }
+    });
+    const actors: { y: number; draw: () => void }[] = g.loose.filter((o) => Math.floor(o.y) === ty).map((o) => ({ y: o.y, draw: () => drawLoose(o) }));
+    if (Math.floor(g.player.y) === ty) actors.push({ y: g.player.y, draw: () => drawPlayer(c, g, now) });
+    actors.sort((a, b) => a.y - b.y).forEach((a) => a.draw());
+  });
   for (const f of g.floats) drawFloat(c, f);
 };
 
