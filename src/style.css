@@ -149,6 +149,15 @@ button {
   color: var(--ink);
 }
 
+.help {
+  background: var(--yellow, #ffd91a);
+}
+
+.help:disabled {
+  opacity: 0.45;
+  box-shadow: none;
+}
+
 .primary {
   padding: 8px 26px;
   background: var(--red);

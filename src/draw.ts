@@ -1201,7 +1201,7 @@ export interface Extra {
   /** How far down a piece of furniture has been pushed out of the way, in pixels. */
   shift: (tx: number, ty: number) => number;
   /** How many of each dish have left where they were kept, for the table. */
-  taken: Partial<Record<DishId, number>>;
+  taken: Partial<Record<DishId, number>> | null;
   actors: { y: number; draw: (c: C) => void }[];
   bubbles: Game['floats'];
 }

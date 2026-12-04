@@ -106,6 +106,7 @@ export interface Loose {
 }
 
 export type GameEvent =
+  | 'help'
   | 'pick'
   | 'put'
   | 'combine'
@@ -151,6 +152,12 @@ export interface Game {
   score: number;
   /** Points for the time left when the whole list was done, or null when it never was. */
   early: number | null;
+  /** Seconds since the cook called for help, or null when she never did. */
+  help: number | null;
+  /** What the helpers still have to put away, and when. */
+  helpPlan: { at: number; dish: DishId }[];
+  /** How many of each dish the helpers made. Those are the last ones put away, and are worth nothing. */
+  helped: Record<DishId, number>;
   time: number;
   timeLeft: number;
   over: boolean;
@@ -213,6 +220,9 @@ export const newGame = (): Game => ({
   stored: { barszcz: [], makowiec: [], kutia: [], pierogi: [], karp: [] },
   score: 0,
   early: null,
+  help: null,
+  helpPlan: [],
+  helped: { barszcz: 0, makowiec: 0, kutia: 0, pierogi: 0, karp: 0 },
   time: 0,
   timeLeft: ROUND_TIME,
   over: false,
@@ -229,7 +239,30 @@ export const worth = (g: Game, dish: Dish, storedAt: number): number =>
 export const fullTable = (g: Game): boolean => DISHES.every((d) => g.stored[d.id].length >= d.target);
 
 const total = (g: Game): number =>
-  DISHES.reduce((sum, d) => sum + g.stored[d.id].reduce((s, at) => s + worth(g, d, at), 0), 0) + (fullTable(g) ? FULL_TABLE_BONUS : 0) + (g.early ?? 0);
+  DISHES.reduce(
+    (sum, d) =>
+      sum +
+      g.stored[d.id]
+        .slice(0, g.stored[d.id].length - g.helped[d.id])
+        .reduce((s, at) => s + worth(g, d, at), 0),
+    0,
+  ) +
+  (fullTable(g) && g.help === null ? FULL_TABLE_BONUS : 0) +
+  (g.early ?? 0);
+
+/** How long the helpers need for everything. */
+export const HELP_TIME = 10;
+
+/** "I won't make it!": four more cooks come in, make whatever is missing, and the family can come. */
+export const callHelp = (g: Game): void => {
+  if (g.over || g.help !== null || fullTable(g)) return;
+  const missing = DISHES.flatMap((d) => Array.from({ length: Math.max(0, d.target - g.stored[d.id].length) }, () => d.id));
+  g.helpPlan = missing.map((dish, k) => ({ at: 1.6 + (k * 7.6) / Math.max(1, missing.length - 1), dish }));
+  g.help = 0;
+  g.workAt = null;
+  pow(g, COLS / 2, ROWS / 2 - 0.6, 'POMOC NADCHODZI!', '#7be04a');
+  g.events.push('help');
+};
 
 export const tileAt = (g: Game, x: number, y: number): Tile | null => g.tiles[y]?.[x] ?? null;
 
@@ -394,7 +427,7 @@ const move = (g: Game, dt: number, input: Input): void => {
 
 /** The work key: start chopping, kneading or grinding what lies in front, putting it down first if need be. */
 export const startWork = (g: Game): void => {
-  if (g.over) return;
+  if (g.over || g.help !== null) return;
   const p = g.player;
   g.target = findTarget(g);
   const tile = g.target === null ? null : tileAt(g, g.target.x, g.target.y);
@@ -425,7 +458,7 @@ export const startWork = (g: Game): void => {
 /** A short burst of speed in the direction the cook faces. She slides a little after it. */
 export const dash = (g: Game): void => {
   const p = g.player;
-  if (g.over || p.dashWait > 0) return;
+  if (g.over || g.help !== null || p.dashWait > 0) return;
   p.dash = DASH_TIME;
   p.dashWait = DASH_COOLDOWN;
   p.vx = p.fx * DASH_SPEED;
@@ -436,7 +469,7 @@ export const dash = (g: Game): void => {
 /** Throw what is in the hands, in an arc. It lands on the first thing it reaches, if it fits there, or bounces. */
 export const throwItem = (g: Game): void => {
   const p = g.player;
-  if (g.over || p.held === null) return;
+  if (g.over || g.help !== null || p.held === null) return;
   if (p.held.type === 'plate' || isVessel(p.held)) return refuse(g, 'Tym się nie rzuca!');
   g.loose.push({
     item: p.held,
@@ -583,7 +616,28 @@ const tumble = (g: Game, dt: number): void => {
 export const update = (g: Game, dt: number, input: Input): void => {
   if (g.over) return;
   g.time += dt;
-  g.timeLeft -= dt;
+  if (g.help !== null) {
+    // The helpers are at it: the cook stands back, the clock waits, and the dishes arrive one after another.
+    g.help += dt;
+    input = { mx: 0, my: 0 };
+    while (g.helpPlan[0] !== undefined && g.helpPlan[0].at <= g.help) {
+      const dish = g.helpPlan.shift()?.dish;
+      if (dish === undefined) break;
+      g.stored[dish].push(g.time);
+      g.helped[dish] += 1;
+      g.events.push('stored');
+      g.tiles.forEach((row, ty) =>
+        row.forEach((tile, tx) => {
+          if (tile.kind === 'store' && tile.store === dish) sayAt(g, tx - 0.3, ty, 'GOTOWE!', '#7be04a', 'pow');
+        }),
+      );
+    }
+    if (g.help >= HELP_TIME) {
+      g.over = true;
+      g.events.push('end');
+      return;
+    }
+  } else g.timeLeft -= dt;
   if (g.timeLeft <= 0) {
     g.timeLeft = 0;
     g.over = true;
@@ -682,7 +736,7 @@ export const update = (g: Game, dt: number, input: Input): void => {
 
 /** The grab key: take, put down, combine, fill a bowl or put a dish away, depending on what is in front. */
 export const interact = (g: Game): void => {
-  if (g.over) return;
+  if (g.over || g.help !== null) return;
   const p = g.player;
   const held = p.held;
 

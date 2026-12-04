@@ -359,7 +359,7 @@ export const finale = (g: Game, t: number, now: number): Extra => {
 
   // What was cooked goes to the table one by one, and leaves the place where it was kept.
   const set: DishId[] = DISHES.flatMap((d) => Array.from({ length: Math.min(3, g.stored[d.id].length) }, () => d.id));
-  const taken: Extra['taken'] = {};
+  const taken: Partial<Record<DishId, number>> = {};
   set.forEach((id, k) => {
     if (t >= 6 + k * 0.25) taken[id] = (taken[id] ?? 0) + 1;
   });

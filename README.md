@@ -19,6 +19,8 @@ Play: https://ogrodmichal.github.io/advent-of-slop-04-cooking-a-dish/
   tables together, carry in the tree, lay the presents, serve what was cooked on the good china, sit down on their
   chairs (one place stays empty) and start arguing about fuel prices and the Constitutional Tribunal. Lola the
   dachshund plays with her teddy bear in the corner and likes everything.
+- "Nie wyrobię się, potrzebna pomoc!" calls four more cooks, who finish everything in ten seconds (for no points)
+  and let the family in.
 - P pauses. On a phone there is a stick and four buttons.
 
 The recipes on the cards are worked out from the same rules the game runs on (`src/data.ts`).

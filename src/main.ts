@@ -4,9 +4,10 @@ import './style.css';
 import { DISHES, FULL_TABLE_BONUS, ITEM_NAME, STATION_NAME, recipeLines } from './data';
 import type { Dish } from './data';
 import { VIEW_H, VIEW_W, drawScene, iconURL } from './draw';
-import { dash, fullTable, interact, newGame, startWork, throwItem, update, warmth } from './game';
+import { callHelp, dash, fullTable, interact, newGame, startWork, throwItem, update, warmth } from './game';
 import type { GameEvent } from './game';
 import { FINALE_LENGTH, finale } from './finale';
+import { helpers } from './help';
 import { createMusic } from './music';
 
 const app = document.querySelector<HTMLElement>('#app');
@@ -61,10 +62,11 @@ scoreBox.append(el('span', '', 'Punkty'), scoreValue);
 const timeBox = el('div', 'stat');
 const timeValue = el('b', '', '5:00');
 timeBox.append(el('span', '', 'Do pierwszej gwiazdki'), timeValue);
+const helpButton = el('button', 'ghost help', 'Nie wyrobię się, potrzebna pomoc!');
 const pauseButton = el('button', 'ghost', 'Pauza (P)');
 const musicButton = el('button', 'ghost');
 const soundButton = el('button', 'ghost');
-hud.append(brand, scoreBox, timeBox, pauseButton, musicButton, soundButton);
+hud.append(brand, scoreBox, timeBox, helpButton, pauseButton, musicButton, soundButton);
 
 const listBox = el('section', 'orders');
 listBox.setAttribute('aria-label', 'Dania na wigilijny stół');
@@ -168,6 +170,7 @@ const SOUNDS: Record<GameEvent, () => void> = {
   dash: () => note(240, 0, 0.12, 'sawtooth', 0.05),
   throw: () => (note(500, 0, 0.06), note(760, 0.05, 0.08)),
   land: () => note(300, 0, 0.08),
+  help: () => [392, 523, 659, 784].forEach((f, i) => note(f, i * 0.07, 0.12, 'square', 0.12)),
   end: () => [523, 659, 784, 1047, 1319].forEach((f, i) => note(f, i * 0.13, 0.35)),
 };
 
@@ -242,7 +245,7 @@ const show = (next: typeof mode): void => {
       write('overpieroged-best', String(best));
     }
     const stars = game.score >= 300 ? 3 : game.score >= 200 ? 2 : game.score >= 100 ? 1 : 0;
-    const verdict =
+    const verdict = game.help !== null ? 'Kucharki uratowały Wigilię. Babcia udaje, że tak miało być.' :
       ['Goście podzielili się opłatkiem i poszli spać głodni.', 'Skromna Wigilia, ale nikt nie narzekał.', 'Stół się uginał. Babcia jest dumna!', 'Dwanaście dań i dokładki. Wigilia jak z bajki!'][stars] ?? '';
     const table = el('ul', 'table');
     for (const dish of DISHES) {
@@ -258,7 +261,7 @@ const show = (next: typeof mode): void => {
     }
     const again = el('button', 'primary', 'Jeszcze raz');
     again.addEventListener('click', start);
-    const bonus = fullTable(game) ? ` (komplet +${FULL_TABLE_BONUS}${game.early !== null && game.early > 0 ? `, czas +${game.early}` : ''})` : '';
+    const bonus = game.help !== null ? ' Z pomocą kucharek: ich dania są bez punktów.' : fullTable(game) ? ` (komplet +${FULL_TABLE_BONUS}${game.early !== null && game.early > 0 ? `, czas +${game.early}` : ''})` : '';
     const left = el('div', 'col');
     left.append(el('h2', '', 'Pierwsza gwiazdka!'), el('p', 'stars', '★'.repeat(stars) + '☆'.repeat(3 - stars)), el('p', 'lead', verdict));
     const right = el('div', 'col');
@@ -388,8 +391,11 @@ musicButton.addEventListener('click', () => {
   write('overpieroged-muted', '0');
 });
 pauseButton.addEventListener('click', togglePause);
+helpButton.addEventListener('click', () => {
+  if (mode === 'play') callHelp(game);
+});
 // A clicked button keeps the keyboard, and Space or Enter in the game would then press it again.
-for (const button of [soundButton, musicButton, pauseButton]) button.addEventListener('click', () => button.blur());
+for (const button of [soundButton, musicButton, pauseButton, helpButton]) button.addEventListener('click', () => button.blur());
 
 const moveStick = (event: PointerEvent): void => {
   const rect = stick.getBoundingClientRect();
@@ -455,6 +461,7 @@ const frame = (now: number): void => {
     game.events.length = 0;
     if (game.over) {
       finaleTime = 0;
+      game.floats = [];
       doorbell();
       show('finale');
     }
@@ -465,7 +472,8 @@ const frame = (now: number): void => {
   music.tick();
   const scale = canvas.width / VIEW_W;
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
-  drawScene(ctx, game, now / 1000, finaleTime === null ? null : finale(game, finaleTime, now / 1000));
+  drawScene(ctx, game, now / 1000, finaleTime !== null ? finale(game, finaleTime, now / 1000) : game.help !== null ? helpers(game, now / 1000) : null);
+  helpButton.disabled = mode !== 'play' || game.help !== null;
   renderList();
   scoreValue.textContent = String(game.score);
   timeValue.textContent = clock(Math.ceil(game.timeLeft));
