@@ -358,7 +358,8 @@ export const finale = (g: Game, t: number, now: number): Extra => {
   burst(9.2, 5.2, 'WESOŁYCH ŚWIĄT!', 5.3, '#7be04a');
 
   // What was cooked goes to the table one by one, and leaves the place where it was kept.
-  const set: DishId[] = DISHES.flatMap((d) => Array.from({ length: Math.min(3, g.stored[d.id].length) }, () => d.id));
+  // One of each in turn, so that every dish is within reach from every end of the table.
+  const set: DishId[] = [0, 1, 2].flatMap((round) => DISHES.filter((d) => g.stored[d.id].length > round).map((d) => d.id));
   const taken: Partial<Record<DishId, number>> = {};
   set.forEach((id, k) => {
     if (t >= 6 + k * 0.25) taken[id] = (taken[id] ?? 0) + 1;
@@ -447,6 +448,26 @@ export const finale = (g: Game, t: number, now: number): Extra => {
   {
     const scale = pop(t, 7.5 + 10 * 0.12);
     actors.push({ y: EMPTY[1] - 0.06, draw: ((c: C) => drawChair(c, EMPTY[0] * T, WALL + EMPTY[1] * T, false, scale)) });
+  }
+
+  // And one at the head of the table for the cook, seen from the side.
+  {
+    const scale = pop(t, 8.4);
+    actors.push({
+      y: 3.94,
+      draw: ((c: C) => {
+        if (scale === 0) return;
+        c.save();
+        c.translate(2.3 * T, WALL + 3.95 * T);
+        c.scale(scale, scale);
+        c.lineWidth = 2.5;
+        box(c, -24, -54, 7, 56, 2, '#8a4a1c');
+        box(c, 12, -20, 6, 22, 2, '#8a4a1c');
+        box(c, -25, -57, 9, 22, 4, '#b8551a');
+        box(c, -24, -24, 44, 8, 3, '#b8551a');
+        c.restore();
+      }),
+    });
   }
 
   // Lola runs in with the family, takes her teddy bear to the corner and tells everybody how she likes it all.
