@@ -101,8 +101,9 @@ export const cookOutput = (station: CookStation, parts: readonly ItemId[]): Item
 export const canAdd = (station: CookStation, parts: readonly ItemId[], add: ItemId): boolean =>
   !parts.includes(add) && COOK.some((r) => r.station === station && [...parts, add].every((p) => r.inputs.includes(p)));
 
-export const COOK_TIME: Record<CookStation, number> = { pot: 7, pan: 6, oven: 9 };
-export const BURN_TIME = 10;
+/** Long enough to go and do something else in the meantime. */
+export const COOK_TIME: Record<CookStation, number> = { pot: 16, pan: 12, oven: 22 };
+export const BURN_TIME = 14;
 
 /** Put one on the other, in either order. */
 export const COMBOS: readonly (readonly [ItemId, ItemId, ItemId])[] = [
