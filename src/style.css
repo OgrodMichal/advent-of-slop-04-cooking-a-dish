@@ -1,0 +1,586 @@
+:root {
+  --ink: #1a1210;
+  --paper: #fffbe8;
+  --red: #e0162b;
+  --green: #0f7a3d;
+  --gold: #ffd91a;
+  --blue: #2d7fd6;
+  --comic: 'Bangers', Impact, 'Arial Black', sans-serif;
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+
+/* Printed-comic dots on a Christmas green. */
+body {
+  background:
+    radial-gradient(rgba(0, 0, 0, 0.16) 22%, transparent 24%) 0 0 / 14px 14px,
+    radial-gradient(rgba(0, 0, 0, 0.16) 22%, transparent 24%) 7px 7px / 14px 14px,
+    linear-gradient(160deg, #17a050, #0b6b33);
+  background-attachment: fixed;
+  color: var(--paper);
+  font: 15px/1.4 system-ui, sans-serif;
+  overflow-x: hidden;
+}
+
+/* Snow over the whole page: two layers of flakes drifting down at different speeds. */
+.snow,
+.snow::after {
+  position: fixed;
+  inset: -200px 0 0;
+  pointer-events: none;
+  z-index: 5;
+  background-image:
+    radial-gradient(4px 4px at 30px 40px, #fff 50%, transparent 52%), radial-gradient(5px 5px at 140px 120px, #fff 50%, transparent 52%),
+    radial-gradient(3px 3px at 90px 170px, #fff 50%, transparent 52%), radial-gradient(4px 4px at 180px 20px, #fff 50%, transparent 52%);
+  background-size: 200px 200px;
+  opacity: 0.75;
+  animation: snow 9s linear infinite;
+}
+
+.snow::after {
+  content: '';
+  background-size: 130px 130px;
+  opacity: 0.5;
+  animation-duration: 15s;
+}
+
+@keyframes snow {
+  to {
+    transform: translate(30px, 200px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snow,
+  .snow::after {
+    animation: none;
+  }
+}
+
+#app {
+  position: relative;
+  width: min(100%, 1000px, calc((100vh - 320px) * 1.625));
+  min-width: min(100%, 560px);
+  margin: 0 auto;
+  padding: 36px 14px 16px;
+}
+
+.hud {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-bottom: 10px;
+}
+
+.brand {
+  margin: 0 auto 0 0;
+  font: 400 44px/1 var(--comic);
+  letter-spacing: 0.04em;
+  color: var(--gold);
+  -webkit-text-stroke: 2px var(--ink);
+  paint-order: stroke fill;
+  text-shadow:
+    3px 3px 0 var(--red),
+    5px 5px 0 var(--ink);
+  transform: rotate(-2deg);
+}
+
+.brand::after {
+  content: ' ❄';
+  -webkit-text-stroke: 0;
+  text-shadow: none;
+  color: #fff;
+  font-size: 28px;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.05;
+}
+
+.stat span {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.stat b {
+  font: 400 30px/1 var(--comic);
+  letter-spacing: 0.04em;
+  color: #fff;
+  -webkit-text-stroke: 1.5px var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 2px 2px 0 var(--ink);
+}
+
+.stat.late b {
+  color: #ff6a4d;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+.ghost,
+.primary {
+  border: 3px solid var(--ink);
+  border-radius: 8px;
+  box-shadow: 3px 3px 0 var(--ink);
+  font-weight: 800;
+  transition: transform 0.06s;
+}
+
+.ghost {
+  padding: 5px 10px;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.primary {
+  padding: 8px 26px;
+  background: var(--red);
+  color: #fff;
+  font: 400 26px/1.1 var(--comic);
+  letter-spacing: 0.05em;
+  box-shadow: 4px 4px 0 var(--ink);
+}
+
+.ghost:hover,
+.primary:hover {
+  transform: translate(-1px, -1px);
+}
+
+.ghost:active,
+.primary:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--ink);
+}
+
+/* The list of dishes. */
+.legend {
+  margin: 0 0 6px;
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1.5;
+}
+
+.legend b {
+  padding: 1px 7px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  color: #fff;
+  white-space: nowrap;
+}
+
+.legend .cold {
+  background: var(--blue);
+}
+
+.legend .hot {
+  background: var(--red);
+}
+
+.orders {
+  display: flex;
+  gap: 10px;
+  padding: 0 4px 6px 0;
+  margin-bottom: 8px;
+  overflow-x: auto;
+}
+
+.card {
+  background: var(--paper);
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  border-radius: 8px;
+  box-shadow: 4px 4px 0 var(--ink);
+  padding: 4px 9px 5px;
+}
+
+.order {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 300px;
+}
+
+.order.cold {
+  border-top: 8px solid var(--blue);
+}
+
+.order.hot {
+  border-top: 8px solid var(--red);
+}
+
+.order.complete {
+  background: #dcf7c9;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.head strong {
+  font: 400 21px/1 var(--comic);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.count {
+  font: 400 23px/1 var(--comic);
+  letter-spacing: 0.04em;
+}
+
+.pips {
+  display: flex;
+  gap: 3px;
+  margin-left: auto;
+}
+
+.pip {
+  width: 15px;
+  height: 15px;
+  border: 2.5px solid var(--ink);
+  border-radius: 50%;
+  background: #fff;
+}
+
+/* What has to be ready first stands side by side; the last line, where it all comes together, is on its own. */
+.recipe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px 14px;
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.line:last-child {
+  flex-basis: 100%;
+}
+
+.ico {
+  width: 27px;
+  height: 27px;
+  flex: none;
+}
+
+.ico.big {
+  width: 32px;
+  height: 32px;
+}
+
+.ico.put {
+  width: 31px;
+  height: 31px;
+}
+
+.ico.tool {
+  width: 23px;
+  height: 23px;
+}
+
+.via {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  padding: 0 5px 0 3px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--gold);
+}
+
+.sym {
+  font-weight: 900;
+  font-size: 16px;
+}
+
+/* The kitchen. */
+.stage {
+  position: relative;
+  border: 4px solid var(--ink);
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 7px 7px 0 var(--ink);
+  background: #fff1c9;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 832 / 512;
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  padding: 12px;
+  overflow: auto;
+  background:
+    radial-gradient(rgba(0, 0, 0, 0.25) 22%, transparent 24%) 0 0 / 10px 10px,
+    rgba(224, 22, 43, 0.72);
+}
+
+.overlay[hidden] {
+  display: none;
+}
+
+.panel {
+  margin: auto;
+  max-width: 700px;
+  padding: 14px 24px 18px;
+  border: 4px solid var(--ink);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  text-align: center;
+  box-shadow: 8px 8px 0 var(--ink);
+}
+
+.panel h2 {
+  margin: 0 0 4px;
+  font: 400 50px/1.05 var(--comic);
+  letter-spacing: 0.04em;
+  color: var(--gold);
+  -webkit-text-stroke: 2px var(--ink);
+  paint-order: stroke fill;
+  text-shadow:
+    3px 3px 0 var(--red),
+    5px 5px 0 var(--ink);
+}
+
+.panel p {
+  margin: 6px 0;
+}
+
+.lead {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.small {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.stars {
+  font-size: 46px;
+  line-height: 1;
+  color: var(--gold);
+  -webkit-text-stroke: 2px var(--ink);
+}
+
+.result {
+  font: 400 28px/1.1 var(--comic);
+  letter-spacing: 0.04em;
+}
+
+.steps {
+  margin: 8px auto 14px;
+  padding-left: 22px;
+  max-width: 600px;
+  text-align: left;
+  font-size: 16px;
+}
+
+.steps li {
+  margin: 3px 0;
+}
+
+.steps li::marker {
+  content: '★ ';
+  color: var(--red);
+}
+
+.table {
+  display: inline-grid;
+  gap: 2px;
+  margin: 6px 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.table li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.table span {
+  font-size: 13px;
+  font-weight: 700;
+  opacity: 0.75;
+}
+
+.hint {
+  margin: 12px 0 0;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 2;
+}
+
+kbd {
+  padding: 1px 6px;
+  border: 2px solid var(--ink);
+  border-radius: 5px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 2px 2px 0 var(--ink);
+  font: 800 13px system-ui, sans-serif;
+}
+
+.touch {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .hint {
+    display: none;
+  }
+
+  .touch.on {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 14px;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+  }
+
+  .stick {
+    width: 124px;
+    height: 124px;
+    margin-right: auto;
+    border-radius: 50%;
+    background: rgba(255, 251, 232, 0.25);
+    border: 3px solid var(--ink);
+    display: grid;
+    place-items: center;
+    touch-action: none;
+  }
+
+  .knob {
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    border: 3px solid var(--ink);
+    background: var(--paper);
+    pointer-events: none;
+  }
+
+  .pads {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .pad {
+    width: 76px;
+    height: 76px;
+    border-radius: 50%;
+    border: 3px solid var(--ink);
+    box-shadow: 3px 3px 0 var(--ink);
+    font-weight: 800;
+    color: #fff;
+    touch-action: none;
+  }
+
+  .pad.grab {
+    background: var(--red);
+  }
+
+  .pad.work {
+    background: #e08a1e;
+  }
+
+  .pad.dash {
+    background: var(--blue);
+  }
+
+  .pad.throw {
+    background: #1f9d4d;
+  }
+}
+
+@media (max-width: 600px) {
+  #app {
+    min-width: 0;
+    padding-top: 60px;
+  }
+
+  .brand {
+    flex-basis: 100%;
+    font-size: 36px;
+  }
+}
+
+/* On a wide screen the list stands in a column beside the kitchen, so both can be big. */
+@media (min-width: 900px) {
+  #app {
+    width: min(100%, calc((100vh - 170px) * 1.625 + 330px));
+    display: grid;
+    grid-template-columns: 312px minmax(0, 1fr);
+    grid-template-areas:
+      'hud hud'
+      'orders stage'
+      '. touch'
+      'hint hint';
+    column-gap: 16px;
+    align-items: start;
+  }
+
+  .hud {
+    grid-area: hud;
+  }
+
+  .side {
+    grid-area: orders;
+  }
+
+  .orders {
+    flex-direction: column;
+    gap: 7px;
+    margin: 0;
+    overflow: visible;
+  }
+
+  .order {
+    width: auto;
+  }
+
+  .stage {
+    grid-area: stage;
+  }
+
+  .touch {
+    grid-area: touch;
+  }
+
+  .hint {
+    grid-area: hint;
+  }
+}

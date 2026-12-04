@@ -1,29 +1,42 @@
-# My Advent of AI Slop entry
+# Overpieroged
 
-A template for [Advent of AI Slop](https://advent-of-slop.quesma.com): one small web page a day, 1 to 24 December
-2026, built with any AI tool and published on your own GitHub Pages. One copy of this template per day.
+A one-player comic-book kitchen game for day 4 of [Advent of AI Slop](https://advent-of-slop.quesma.com),
+"Cooking a dish". Grandma is alone in the kitchen on Christmas Eve: cook pierogi, barszcz, makowiec, kutia and fried
+carp, step by step, and have them all put away before the first star appears. The page is in Polish.
 
-1. **Use this template** (the green button above) to make your own copy. Owner: you. Visibility: public. Name: the
-   one shown behind the day's door, such as `advent-of-slop-01-living-fishtank`.
-2. Switch on publishing, as below.
-3. Tell your coding agent what you want to build, and give it the instructions shown next to the day's idea.
+Play: https://ogrodmichal.github.io/advent-of-slop-04-cooking-a-dish/
 
-## Publishing
+- The list beside the kitchen shows everything the table needs, each dish with its recipe as a row of small
+  pictures. The order is yours to choose.
+- Finished dishes are put away: barszcz on the balcony, makowiec on the cake stand, kutia in the sideboard, pierogi
+  in a mound on the platter, carp on the tray.
+- Pierogi and carp cool down and lose points while they wait, so what may go cold is best made first.
+- Move with WASD or the arrow keys. Space takes, puts down and combines. E chops, kneads and grinds.
+- Shift dashes, F throws an ingredient: onto a counter, into a pot, or onto the floor, where it bounces and can be
+  kicked around.
+- Pots and pans can be carried. They cook, and burn, only on a burner; ingredients go into a pot one by one.
+- P pauses. On a phone there is a stick and four buttons.
 
-Every push to `main` publishes the page at `https://<you>.github.io/<repository>/`. GitHub needs it switched on
-once per repository:
+The recipes on the cards are worked out from the same rules the game runs on (`src/data.ts`).
 
-- **Settings > Pages > Source: GitHub Actions**
-- or, with the GitHub CLI: `gh api -X POST "repos/{owner}/{repo}/pages" -f build_type=workflow`
+## Sources
 
-If a "Publish" run failed before that, open it in the **Actions** tab and press **Re-run all jobs**.
+- The lettering is [Bangers](https://fonts.google.com/specimen/Bangers) by Vernon Adams, from Google Fonts (SIL Open
+  Font License).
+- The carols are two old tunes played by oscillators (`src/music.ts`): "Cicha noc" (Stille Nacht, Franz Xaver
+  Gruber, 1818) and "O choinko" (O Tannenbaum, traditional). Both are in the public domain.
+- Everything else is made in code: the pictures are drawn on a canvas (`src/draw.ts`) and the sound effects come from
+  the Web Audio API. No images, recordings or libraries.
 
-## More
+## How it was made
 
-Step by step, from no GitHub account at all: [how to start](https://advent-of-slop.quesma.com/start/).
+- Model: Claude Fable 5.2.
+- Agent: Claude Code, in one conversation: a first prompt asking for a single-player kitchen-rush game about Polish
+  Christmas dishes, then rounds of changes (dash and throwing, pots that can be carried, physics, the comic look,
+  putting dishes away instead of serving orders, carols).
+- Tokens: not measured.
 
-It is Vite and TypeScript with pnpm, and a workflow that publishes every push to `main`. What you build is yours
-to choose. Details for you and your agent: [AGENTS.md](AGENTS.md).
+## Commands
 
 ```sh
 pnpm install
