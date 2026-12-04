@@ -132,9 +132,11 @@ let muted = read('overpieroged-muted') === '1';
 let carols = read('overpieroged-carols') !== '0';
 const music = createMusic();
 
+/** The sound switch silences everything, carols too. The carols have a switch of their own as well. */
 const showSound = (): void => {
-  soundButton.textContent = muted ? 'Dźwięki: wył.' : 'Dźwięki: wł.';
-  musicButton.textContent = carols ? 'Kolędy: wł.' : 'Kolędy: wył.';
+  soundButton.textContent = muted ? 'Dźwięk: wył.' : 'Dźwięk: wł.';
+  musicButton.textContent = carols && !muted ? 'Kolędy: wł.' : 'Kolędy: wył.';
+  music.set(carols && !muted);
 };
 showSound();
 
@@ -261,7 +263,7 @@ function start(): void {
   audio ??= new AudioContext();
   void audio.resume();
   music.use(audio);
-  music.set(carols);
+  showSound();
   game = newGame();
   keys.clear();
   show('play');
@@ -365,12 +367,16 @@ function toggleSound(): void {
 }
 soundButton.addEventListener('click', toggleSound);
 musicButton.addEventListener('click', () => {
-  carols = !carols;
+  // Asking for carols while everything is silent turns the sound back on.
+  carols = muted ? true : !carols;
+  muted = false;
   showSound();
   write('overpieroged-carols', carols ? '1' : '0');
-  music.set(carols);
+  write('overpieroged-muted', '0');
 });
 pauseButton.addEventListener('click', togglePause);
+// A clicked button keeps the keyboard, and Space or Enter in the game would then press it again.
+for (const button of [soundButton, musicButton, pauseButton]) button.addEventListener('click', () => button.blur());
 
 const moveStick = (event: PointerEvent): void => {
   const rect = stick.getBoundingClientRect();

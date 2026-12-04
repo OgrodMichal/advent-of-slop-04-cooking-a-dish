@@ -128,7 +128,10 @@ export const createMusic = (): Music => {
     set(value) {
       if (value && !on) restart();
       on = value;
-      if (audio !== null && out !== null) out.gain.setTargetAtTime(on ? 0.5 : 0, audio.currentTime, 0.08);
+      if (audio === null || out === null) return;
+      // Off means off at once, also for the notes already booked.
+      out.gain.cancelScheduledValues(audio.currentTime);
+      out.gain.setTargetAtTime(on ? 0.5 : 0, audio.currentTime, 0.03);
     },
     tick() {
       if (audio === null || !on) return;
