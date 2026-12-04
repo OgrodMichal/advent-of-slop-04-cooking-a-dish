@@ -647,9 +647,13 @@ const store = (c: C, dish: DishId, count: number): void => {
       const n = Math.min(3, count);
       for (let i = 0; i < n; i++) {
         const x = (i - (n - 1) / 2) * 0.58;
-        box(c, x - 0.3, 0.1, 0.6, 0.12, 0.05, '#7d8a99');
-        circ(c, x, 0.16, 0.25, '#e0162b');
-        circ(c, x, 0.16, 0.06, '#ffd91a', null);
+        // The soup stays in the pot it was cooked in.
+        c.save();
+        c.translate(x, 0.16);
+        c.scale(0.4, 0.4);
+        station(c, 'pot', true);
+        circ(c, 0, 0, 0.56, '#c8102e');
+        c.restore();
       }
       break;
     }

@@ -8,7 +8,7 @@ Play: https://ogrodmichal.github.io/advent-of-slop-04-cooking-a-dish/
 
 - The list beside the kitchen shows everything the table needs, each dish with its recipe as a row of small
   pictures. The order is yours to choose.
-- Finished dishes are put away: barszcz on the balcony, makowiec on the cake stand, kutia in the sideboard, pierogi
+- Finished dishes are put away: barszcz in its pot on the balcony, makowiec on the cake stand, kutia in the sideboard, pierogi
   in a mound on the platter, carp on the tray.
 - Pierogi and carp cool down and lose points while they wait, so what may go cold is best made first.
 - Move with WASD or the arrow keys. Space takes, puts down and combines. E chops, kneads and grinds.

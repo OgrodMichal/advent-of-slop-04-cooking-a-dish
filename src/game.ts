@@ -22,8 +22,8 @@ import type { Dish, DishId, ItemId, WorkStation } from './data';
 
 export const MAP = [
   'YFCBM!OO#A#VY',
-  '#...........1',
-  '#...........2',
+  'o...........1',
+  'o...........2',
   'K..DS#SD....3',
   'K...........4',
   '#...........T',
@@ -171,6 +171,7 @@ const CRATES: Record<string, ItemId> = {
 const KINDS: Record<string, TileKind> = {
   '.': 'floor',
   '#': 'counter',
+  o: 'counter',
   Y: 'decor',
   D: 'board',
   S: 'stolnica',
@@ -192,7 +193,7 @@ export const newGame = (): Game => ({
     [...row].map((ch): Tile => {
       const crate = CRATES[ch] ?? null;
       const store = STORES[ch] ?? null;
-      const item = ch === 'O' ? mk('pot') : ch === 'A' ? mk('pan') : null;
+      const item = ch === 'O' || ch === 'o' ? mk('pot') : ch === 'A' ? mk('pan') : null;
       const kind = crate !== null ? 'crate' : store !== null ? 'store' : (KINDS[ch] ?? 'counter');
       return { kind, crate, store, item, t: 0, phase: 'idle' };
     }),
@@ -452,19 +453,24 @@ const dishOf = (item: Item): Dish | null => {
   return dishOnPlate([item.type]);
 };
 
-/** A finished dish goes to its place. A pot or a pan is emptied and stays in the hands. */
-const putAway = (g: Game, item: Item, tx: number, ty: number): void => {
+/**
+ * A finished dish goes to its place. Soup stays in its pot and the pot goes with it; a pan, or a pot of
+ * anything else, is emptied and stays in the hands. True when the item itself is gone.
+ */
+const putAway = (g: Game, item: Item, tx: number, ty: number): boolean => {
   const dish = dishOf(item);
-  if (dish === null) return;
+  if (dish === null) return false;
+  const keeps = isVessel(item) && dish.id !== 'barszcz';
   const before = fullTable(g);
   g.stored[dish.id].push(g.time);
-  if (isVessel(item)) empty(item);
+  if (keeps) empty(item);
   g.events.push('stored');
   sayAt(g, tx - 0.3, ty, `+${dish.points}`, '#ffd91a', 'pow');
   if (!before && fullTable(g)) {
     pow(g, COLS / 2, ROWS / 2, `KOMPLET NA STOLE! +${FULL_TABLE_BONUS}`, '#7be04a');
     g.events.push('full');
   }
+  return !keeps;
 };
 
 /** A thrown item reaches a tile that is not floor. True when the tile took it. */
@@ -731,8 +737,7 @@ export const interact = (g: Game): void => {
       return no(raw ? 'Jeszcze surowe!' : held.type === 'burnt' || held.phase === 'burnt' ? 'Spalonego nie podam!' : 'To jeszcze nie danie!');
     }
     if (dish.id !== tile.store) return no(`${dish.name}: ${dish.store}!`);
-    putAway(g, held, x, y);
-    if (!isVessel(held)) p.held = null;
+    if (putAway(g, held, x, y)) p.held = null;
     return;
   }
 

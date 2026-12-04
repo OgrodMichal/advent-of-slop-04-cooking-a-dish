@@ -181,10 +181,10 @@ const rules = (): HTMLElement => {
   const list = el('ul', 'steps');
   for (const text of [
     'Obok kuchni jest lista wszystkiego, co ma trafić na wigilijny stół. Kolejność wybierasz sam.',
-    'Gotowe dania odkładaj na miejsce: barszcz na balkon, makowiec na paterę, kutię do kredensu, pierogi na półmisek, karpia na tackę.',
+    'Gotowe dania odkładaj na miejsce: barszcz razem z garnkiem na balkon, makowiec na paterę, kutię do kredensu, pierogi na półmisek, karpia na tackę.',
     'Pierogi i karp stygną i tracą punkty, więc rób je na końcu. Barszcz, makowiec i kutia mogą czekać.',
     'Krój, zagniataj i miel klawiszem E. Składniki łącz na blacie albo wrzucaj po kolei do garnka.',
-    'Garnki i patelnię można nosić. Na palniku gotują, ale też się przypalają.',
+    'Garnki i patelnię można nosić. Na palniku gotują, ale też się przypalają. Zapasowe garnki stoją po lewej.',
     'Shift to zryw, a F rzuca składnikiem: na blat, do garnka albo prosto na półmisek.',
   ])
     list.append(el('li', '', text));
