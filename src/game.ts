@@ -149,6 +149,8 @@ export interface Game {
   stored: Record<DishId, number[]>;
   /** What is put away is worth this much right now. Hot dishes lose worth as they cool. */
   score: number;
+  /** Points for the time left when the whole list was done, or null when it never was. */
+  early: number | null;
   time: number;
   timeLeft: number;
   over: boolean;
@@ -210,6 +212,7 @@ export const newGame = (): Game => ({
   wordSide: 1,
   stored: { barszcz: [], makowiec: [], kutia: [], pierogi: [], karp: [] },
   score: 0,
+  early: null,
   time: 0,
   timeLeft: ROUND_TIME,
   over: false,
@@ -226,7 +229,7 @@ export const worth = (g: Game, dish: Dish, storedAt: number): number =>
 export const fullTable = (g: Game): boolean => DISHES.every((d) => g.stored[d.id].length >= d.target);
 
 const total = (g: Game): number =>
-  DISHES.reduce((sum, d) => sum + g.stored[d.id].reduce((s, at) => s + worth(g, d, at), 0), 0) + (fullTable(g) ? FULL_TABLE_BONUS : 0);
+  DISHES.reduce((sum, d) => sum + g.stored[d.id].reduce((s, at) => s + worth(g, d, at), 0), 0) + (fullTable(g) ? FULL_TABLE_BONUS : 0) + (g.early ?? 0);
 
 export const tileAt = (g: Game, x: number, y: number): Tile | null => g.tiles[y]?.[x] ?? null;
 
@@ -471,7 +474,10 @@ const putAway = (g: Game, item: Item, tx: number, ty: number): boolean => {
   g.events.push('stored');
   sayAt(g, tx - 0.3, ty, `+${dish.points}`, '#ffd91a', 'pow');
   if (!before && fullTable(g)) {
-    pow(g, COLS / 2, ROWS / 2, `KOMPLET NA STOLE! +${FULL_TABLE_BONUS}`, '#7be04a');
+    // Everything is ready: the family is at the door. The time left is worth a point for every two seconds.
+    g.early = Math.floor(g.timeLeft / 2);
+    g.timeLeft = Math.min(g.timeLeft, 1.4);
+    pow(g, COLS / 2, ROWS / 2, `KOMPLET NA STOLE! +${FULL_TABLE_BONUS + g.early}`, '#7be04a');
     g.events.push('full');
   }
   return !keeps;

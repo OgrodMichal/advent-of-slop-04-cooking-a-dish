@@ -6,6 +6,7 @@ import type { Dish } from './data';
 import { VIEW_H, VIEW_W, drawScene, iconURL } from './draw';
 import { dash, fullTable, interact, newGame, startWork, throwItem, update, warmth } from './game';
 import type { GameEvent } from './game';
+import { FINALE_LENGTH, finale } from './finale';
 import { createMusic } from './music';
 
 const app = document.querySelector<HTMLElement>('#app');
@@ -170,10 +171,17 @@ const SOUNDS: Record<GameEvent, () => void> = {
   end: () => [523, 659, 784, 1047, 1319].forEach((f, i) => note(f, i * 0.13, 0.35)),
 };
 
+const doorbell = (): void => {
+  note(659, 0.1, 0.5, 'sine', 0.2);
+  note(523, 0.5, 0.8, 'sine', 0.2);
+};
+
 // The round.
 
 let game = newGame();
-let mode: 'start' | 'play' | 'pause' | 'end' = 'start';
+let mode: 'start' | 'play' | 'pause' | 'finale' | 'end' = 'start';
+/** Seconds since the cooking stopped and the family came in, or null while it is still going on. */
+let finaleTime: number | null = null;
 let best = Number(read('overpieroged-best') ?? 0) || 0;
 
 const keys = new Set<string>();
@@ -203,6 +211,8 @@ const show = (next: typeof mode): void => {
   mode = next;
   overlay.replaceChildren();
   overlay.hidden = next === 'play';
+  // At the end the kitchen stays in view: the family is in it.
+  overlay.classList.toggle('clear', next === 'finale' || next === 'end');
   touch.classList.toggle('on', next === 'play');
   if (next === 'start') {
     const go = el('button', 'primary', 'Zaczynamy!');
@@ -221,6 +231,10 @@ const show = (next: typeof mode): void => {
     back.addEventListener('click', () => show('play'));
     overlay.append(panel('Pauza', rules(), back));
     back.focus({ preventScroll: true });
+  } else if (next === 'finale') {
+    const skip = el('button', 'ghost skip', 'Pomiń ▸');
+    skip.addEventListener('click', () => show('end'));
+    overlay.append(skip);
   } else if (next === 'end') {
     const record = game.score > best;
     if (record) {
@@ -236,25 +250,22 @@ const show = (next: typeof mode): void => {
       const warm = kept.filter((at) => warmth(game, at) > 0.3).length;
       const row = el('li');
       row.append(
-        icon('store', dish.id, dish.store, 'ico big'),
+        icon('store', dish.id, dish.store, 'ico'),
         el('strong', '', `${dish.name}: ${kept.length}/${dish.target}`),
-        el('span', '', dish.hot && kept.length > 0 ? `ciepłe: ${warm}, wystygłe: ${kept.length - warm}` : ''),
+        el('span', '', dish.hot && kept.length > 0 ? `ciepłe ${warm}, zimne ${kept.length - warm}` : ''),
       );
       table.append(row);
     }
     const again = el('button', 'primary', 'Jeszcze raz');
     again.addEventListener('click', start);
-    overlay.append(
-      panel(
-        'Pierwsza gwiazdka!',
-        el('p', 'stars', '★'.repeat(stars) + '☆'.repeat(3 - stars)),
-        el('p', 'lead', verdict),
-        table,
-        el('p', 'result', `Punkty: ${game.score}${fullTable(game) ? ` (w tym ${FULL_TABLE_BONUS} za komplet)` : ''}`),
-        el('p', 'small', record ? 'Nowy rekord!' : `Rekord: ${best}`),
-        again,
-      ),
-    );
+    const bonus = fullTable(game) ? ` (komplet +${FULL_TABLE_BONUS}${game.early !== null && game.early > 0 ? `, czas +${game.early}` : ''})` : '';
+    const left = el('div', 'col');
+    left.append(el('h2', '', 'Pierwsza gwiazdka!'), el('p', 'stars', '★'.repeat(stars) + '☆'.repeat(3 - stars)), el('p', 'lead', verdict));
+    const right = el('div', 'col');
+    right.append(el('p', 'result', `Punkty: ${game.score}`), el('p', 'small', `${bonus} ${record ? 'Nowy rekord!' : `Rekord: ${best}`}`.trim()), again);
+    const box = el('div', 'panel');
+    box.append(left, table, right);
+    overlay.append(box);
     again.focus({ preventScroll: true });
   }
 };
@@ -265,6 +276,7 @@ function start(): void {
   music.use(audio);
   showSound();
   game = newGame();
+  finaleTime = null;
   keys.clear();
   show('play');
 }
@@ -342,8 +354,9 @@ window.addEventListener('keydown', (event) => {
   if (event.metaKey || event.ctrlKey || event.altKey) return;
   // The key itself as a fallback, for keyboards that report no position.
   const code = event.code !== '' ? event.code : `Key${event.key.toUpperCase()}`;
-  if (code === 'KeyP' || code === 'Escape') return togglePause();
+  if (code === 'KeyP' || (code === 'Escape' && mode !== 'finale')) return togglePause();
   if (code === 'KeyM') return toggleSound();
+  if (mode === 'finale' && (GRAB_KEYS.has(code) || code === 'Escape')) return show('end');
   if (mode !== 'play') return;
   if (code in MOVE || WORK_KEYS.has(code) || GRAB_KEYS.has(code)) event.preventDefault();
   if (!event.repeat) {
@@ -440,12 +453,19 @@ const frame = (now: number): void => {
     update(game, dt, { mx, my });
     for (const event of game.events) SOUNDS[event]();
     game.events.length = 0;
-    if (game.over) show('end');
+    if (game.over) {
+      finaleTime = 0;
+      doorbell();
+      show('finale');
+    }
+  } else if (finaleTime !== null) {
+    finaleTime += dt;
+    if (mode === 'finale' && finaleTime > FINALE_LENGTH) show('end');
   }
   music.tick();
   const scale = canvas.width / VIEW_W;
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
-  drawScene(ctx, game, now / 1000);
+  drawScene(ctx, game, now / 1000, finaleTime === null ? null : finale(game, finaleTime, now / 1000));
   renderList();
   scoreValue.textContent = String(game.score);
   timeValue.textContent = clock(Math.ceil(game.timeLeft));

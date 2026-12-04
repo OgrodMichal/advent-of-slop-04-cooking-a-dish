@@ -342,6 +342,53 @@ canvas {
     rgba(224, 22, 43, 0.72);
 }
 
+/* At the end: nothing over the kitchen but the result, low and wide, out of the family's way. */
+.overlay.clear {
+  background: none;
+  align-items: flex-end;
+  pointer-events: none;
+}
+
+.overlay.clear > * {
+  pointer-events: auto;
+}
+
+.overlay.clear .panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 20px;
+  margin: 0 auto 0 0;
+  max-width: 76%;
+  padding: 8px 16px 10px;
+  text-align: left;
+}
+
+.overlay.clear .panel h2 {
+  font-size: 34px;
+}
+
+.overlay.clear .stars {
+  font-size: 32px;
+}
+
+.overlay.clear .lead {
+  font-size: 14px;
+  max-width: 250px;
+}
+
+.overlay.clear .result {
+  margin: 0;
+}
+
+.overlay.clear .table strong {
+  font-size: 13px;
+}
+
+.skip {
+  margin: 0 0 0 auto;
+}
+
 .overlay[hidden] {
   display: none;
 }

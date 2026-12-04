@@ -1,6 +1,6 @@
 # Overpieroged
 
-A one-player comic-book kitchen game for day 4 of [Advent of AI Slop](https://advent-of-slop.quesma.com),
+A one-player comic-book 2.5D kitchen game for day 4 of [Advent of AI Slop](https://advent-of-slop.quesma.com),
 "Cooking a dish". Grandma is alone in the kitchen on Christmas Eve: cook pierogi, barszcz, makowiec, kutia and fried
 carp, step by step, and have them all put away before the first star appears. The page is in Polish.
 
@@ -15,6 +15,9 @@ Play: https://ogrodmichal.github.io/advent-of-slop-04-cooking-a-dish/
 - Shift dashes, F throws an ingredient: onto a counter, into a pot, or onto the floor, where it bounces and can be
   kicked around.
 - Pots and pans can be carried. They cook, and burn, only on a burner; ingredients go into a pot one by one.
+- When the time is up, or everything is put away, the family of ten arrives: they push the tables together, carry in
+  the tree, lay the presents, set the dishes out, sit down and start arguing about fuel prices and the
+  Constitutional Tribunal.
 - P pauses. On a phone there is a stick and four buttons.
 
 The recipes on the cards are worked out from the same rules the game runs on (`src/data.ts`).
@@ -33,7 +36,7 @@ The recipes on the cards are worked out from the same rules the game runs on (`s
 - Model: Claude Fable 5.2.
 - Agent: Claude Code, in one conversation: a first prompt asking for a single-player kitchen-rush game about Polish
   Christmas dishes, then rounds of changes (dash and throwing, pots that can be carried, physics, the comic look,
-  putting dishes away instead of serving orders, carols).
+  putting dishes away instead of serving orders, carols, the 2.5D view, the family finale).
 - Tokens: not measured.
 
 ## Commands
