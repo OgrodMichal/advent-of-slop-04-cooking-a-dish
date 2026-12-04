@@ -895,7 +895,7 @@ const drawTile = (c: C, g: Game, tile: Tile, tx: number, ty: number, now: number
       c.fillText('!', cx + 22, y + 24);
     }
   } else if ((tile.kind === 'board' || tile.kind === 'stolnica' || tile.kind === 'grinder') && tile.t > 0) {
-    if (WORK[tile.kind][it.type] !== undefined) bar(c, cx, y + 8, tile.t / WORK_TIME[tile.kind], '#ffe07a');
+    if (WORK[tile.kind][it.type] !== undefined) bar(c, cx, y + 8, tile.t / WORK_TIME[tile.kind], '#ff8a1f');
   }
 };
 
@@ -967,7 +967,7 @@ const drawFloat = (c: C, f: Game['floats'][number]): void => {
     c.globalAlpha = f.age > 0.8 ? Math.max(0, 1 - (f.age - 0.8) / 0.2) : 1;
     c.translate(Math.max(rx, Math.min(VIEW_W - rx, x)), Math.max(30, y - 6 - f.age * 12));
     c.rotate(f.tilt);
-    c.scale(scale, scale);
+    c.scale(scale * f.size, scale * f.size);
     c.beginPath();
     const spikes = 13;
     for (let i = 0; i < spikes * 2; i++) {

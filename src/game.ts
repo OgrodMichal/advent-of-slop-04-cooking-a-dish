@@ -86,6 +86,8 @@ export interface Float {
   /** A comic burst, a speech bubble, or a small label. */
   kind: 'pow' | 'say' | 'tag';
   tilt: number;
+  /** 1 is full size. */
+  size: number;
 }
 
 /** Something that is not in the hands and not on a tile: thrown, bouncing, sliding, or lying on the floor. */
@@ -142,6 +144,7 @@ export interface Game {
   puffs: { x: number; y: number; fx: number; fy: number; age: number }[];
   /** Counts down to the next sound word while working. */
   nextWord: number;
+  wordSide: number;
   /** For every dish, the moments its finished ones were put away. */
   stored: Record<DishId, number[]>;
   /** What is put away is worth this much right now. Hot dishes lose worth as they cool. */
@@ -204,6 +207,7 @@ export const newGame = (): Game => ({
   loose: [],
   puffs: [],
   nextWord: 0,
+  wordSide: 1,
   stored: { barszcz: [], makowiec: [], kutia: [], pierogi: [], karp: [] },
   score: 0,
   time: 0,
@@ -232,7 +236,7 @@ const solid = (g: Game, x: number, y: number): boolean => {
 };
 
 const say = (g: Game, x: number, y: number, text: string, color = '#fffbe8', kind: Float['kind'] = 'tag'): void => {
-  g.floats.push({ x, y, text, color, age: 0, kind, tilt: kind === 'pow' ? (Math.random() - 0.5) * 0.4 : 0 });
+  g.floats.push({ x, y, text, color, age: 0, kind, tilt: kind === 'pow' ? (Math.random() - 0.5) * 0.4 : 0, size: 1 });
 };
 const sayAt = (g: Game, tx: number, ty: number, text: string, color?: string, kind?: Float['kind']): void =>
   say(g, tx + 0.5, ty + 0.2, text, color, kind);
@@ -601,7 +605,11 @@ export const update = (g: Game, dt: number, input: Input): void => {
       if (g.nextWord <= 0) {
         g.nextWord = 0.55;
         const word = tile.kind === 'board' ? 'CIACH!' : tile.kind === 'stolnica' ? 'PAC!' : 'TRRR!';
-        pow(g, x + 0.2 + Math.random() * 0.6, y - 0.1 + Math.random() * 0.3, word, '#ffffff');
+        // Small and beside the station, by turns left and right, so the progress bar above it stays in view.
+        g.wordSide = -g.wordSide;
+        pow(g, x + 0.5 + g.wordSide * 0.95, y + 0.75 + Math.random() * 0.2, word, '#ffffff');
+        const made = g.floats.at(-1);
+        if (made !== undefined) made.size = 0.7;
       }
       if (tile.t >= WORK_TIME[tile.kind]) {
         tile.item.type = output;
