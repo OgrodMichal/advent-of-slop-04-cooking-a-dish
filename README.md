@@ -15,9 +15,10 @@ Play: https://ogrodmichal.github.io/advent-of-slop-04-cooking-a-dish/
 - Shift dashes, F throws an ingredient: onto a counter, into a pot, or onto the floor, where it bounces and can be
   kicked around.
 - Pots and pans can be carried. They cook, and burn, only on a burner; ingredients go into a pot one by one.
-- When the time is up, or everything is put away, the family of ten arrives: they push the tables together, carry in
-  the tree, lay the presents, set the dishes out, sit down and start arguing about fuel prices and the
-  Constitutional Tribunal.
+- When the time is up, or everything is put away, the family of ten arrives: they push the counters out and the
+  tables together, carry in the tree, lay the presents, serve what was cooked on the good china, sit down on their
+  chairs (one place stays empty) and start arguing about fuel prices and the Constitutional Tribunal. Lola the
+  dachshund plays with her teddy bear in the corner and likes everything.
 - P pauses. On a phone there is a stick and four buttons.
 
 The recipes on the cards are worked out from the same rules the game runs on (`src/data.ts`).

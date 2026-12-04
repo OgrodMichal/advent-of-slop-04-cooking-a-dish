@@ -818,7 +818,7 @@ const drawTile = (c: C, g: Game, tile: Tile, tx: number, ty: number, now: number
     line(c, [x + 14, y + T + 6.5, x + T - 14, y + T + 6.5], '#d7dbe0', 2.5);
   } else if (tile.kind === 'store' && tile.store !== null) {
     const dish = dishById(tile.store);
-    const kept = g.stored[dish.id];
+    const kept = g.stored[dish.id].slice(takenNow?.[dish.id] ?? 0);
     if (dish.id === 'barszcz') {
       // The balcony is behind a glass door in the wall: snow, a railing, and the pots of soup put out in the cold.
       const top = 9;
@@ -875,6 +875,7 @@ const drawTile = (c: C, g: Game, tile: Tile, tx: number, ty: number, now: number
       }
     }
     label(c, dish.store, cx, y + T - 9);
+    if (takenNow !== null) return;
     // How many are there, on a badge that goes from red to blue as a hot dish cools.
     c.font = `15px ${COMIC}`;
     c.textAlign = 'center';
@@ -1197,13 +1198,21 @@ export const drawFloat = (c: C, f: Game['floats'][number]): void => {
 
 /** Things that are not part of the game itself, to be drawn among the furniture: the family at the end. */
 export interface Extra {
-  /** The counters in the middle of the room are gone. */
-  noIsland: boolean;
+  /** How far down a piece of furniture has been pushed out of the way, in pixels. */
+  shift: (tx: number, ty: number) => number;
+  /** How many of each dish have left where they were kept, for the table. */
+  taken: Partial<Record<DishId, number>>;
   actors: { y: number; draw: (c: C) => void }[];
   bubbles: Game['floats'];
 }
 
+/** Set while the finale runs: the dishes that are already on the table. */
+let takenNow: Extra['taken'] | null = null;
+
 export const drawScene = (c: C, g: Game, now: number, extra: Extra | null = null): void => {
+  takenNow = extra?.taken ?? null;
+  // Furniture that is being pushed out is drawn where it has got to, among the people there.
+  const pushed: Extra['actors'] = [];
   c.lineJoin = 'round';
   c.lineCap = 'round';
   drawWall(c, g, now);
@@ -1243,7 +1252,20 @@ export const drawScene = (c: C, g: Game, now: number, extra: Extra | null = null
   g.tiles.forEach((row, ty) => {
     row.forEach((tile, tx) => {
       if (tile.kind === 'floor') return;
-      if (extra?.noIsland === true && ty === 3 && tx > 0 && tx < COLS - 1) return;
+      const down = extra?.shift(tx, ty) ?? 0;
+      if (down > 0) {
+        if (WALL + ty * T - LIFT + down < VIEW_H)
+          pushed.push({
+            y: ty + down / T + 0.99,
+            draw: () => {
+              c.save();
+              c.translate(0, down);
+              drawTile(c, g, tile, tx, ty, now);
+              c.restore();
+            },
+          });
+        return;
+      }
       drawTile(c, g, tile, tx, ty, now);
       if (g.target !== null && !g.over && g.target.x === tx && g.target.y === ty) {
         const grow = Math.sin(now * 8) * 1.5;
@@ -1260,7 +1282,7 @@ export const drawScene = (c: C, g: Game, now: number, extra: Extra | null = null
     });
     const actors: Extra['actors'] = g.loose.filter((o) => Math.floor(o.y) === ty).map((o) => ({ y: o.y, draw: () => drawLoose(o) }));
     if (Math.floor(g.player.y) === ty) actors.push({ y: g.player.y, draw: () => drawPlayer(c, g, now) });
-    for (const actor of extra?.actors ?? []) if (Math.max(0, Math.min(ROWS - 1, Math.floor(actor.y))) === ty) actors.push(actor);
+    for (const actor of [...pushed, ...(extra?.actors ?? [])]) if (Math.max(0, Math.min(ROWS - 1, Math.floor(actor.y))) === ty) actors.push(actor);
     actors.sort((a, b) => a.y - b.y).forEach((a) => a.draw(c));
   });
   for (const f of g.floats) drawFloat(c, f);

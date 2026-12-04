@@ -3,9 +3,8 @@
 
 import { DISHES } from './data';
 import type { DishId } from './data';
-import { INK, LIFT, LIGHTS, T, WALL, box, circ, drawDish, drawItem, drawPerson, drawStore, ell, line } from './draw';
+import { INK, LIFT, LIGHTS, T, WALL, box, circ, drawDish, drawPerson, drawStore, ell, line } from './draw';
 import type { Extra, Look } from './draw';
-import { mk } from './game';
 import type { Game } from './game';
 
 type C = CanvasRenderingContext2D;
@@ -46,40 +45,53 @@ const LINES = [
   'Podaj barszcz i nie zmieniaj tematu!',
 ];
 const COOK_LINES = ['Przy stole nie ma polityki!', 'Kto chce jeszcze pierogów?', 'Karp stygnie!', 'Zaśpiewajmy lepiej kolędę!'];
-/** Who speaks, in turn: never the same side of the table twice in a row. */
-const SPEAKERS = [1, 0, 3, 4, 9, 2, 5, 6, 0, 7, 3, 8];
+/** Who speaks, in turn. Never the one in the corner by the dog: his bubble would cover her. */
+const SPEAKERS = [1, 2, 3, 4, 9, 6, 5, 8, 2, 7, 3, 4];
 
 type Key = readonly [t: number, x: number, y: number];
 
-const seat = (i: number): readonly [number, number] => [3.9 + Math.floor(i / 2) * 1.3, i % 2 === 0 ? 3.0 : 4.62];
+/** The table, in tiles: its far edge, how deep and wide it is, and where the two rows of chairs stand. */
+const TABLE_Y = 3.1;
+const TABLE_D = 1.5;
+const TABLE_CX = 6.7;
+const TABLE_W = 7.4;
+const BACK_Y = 2.9;
+const FRONT_Y = 5.0;
+/** Six places behind the table and five in front. One behind is left empty, for the unexpected guest. */
+const EMPTY: readonly [number, number] = [3.7 + 3 * 1.2, BACK_Y];
+const seat = (i: number): readonly [number, number] => {
+  const j = Math.floor(i / 2);
+  return i % 2 === 0 ? [3.7 + (j < 3 ? j : j + 1) * 1.2, BACK_Y] : [4.3 + j * 1.2, FRONT_Y];
+};
 
-/** Where the two halves of the table are, by their middles. They meet at 6.5. */
+/** Where the two halves of the table are, by their middles. */
 const halves = (t: number): readonly [number, number] => {
   const k = Math.max(0, Math.min(1, (t - 1.6) / 1.8));
   const ease = k * k * (3 - 2 * k);
-  return [2.8 + (4.75 - 2.8) * ease, 10.2 + (8.25 - 10.2) * ease];
+  return [3.0 + (TABLE_CX - TABLE_W / 4 - 3.0) * ease, 10.1 + (TABLE_CX + TABLE_W / 4 - 10.1) * ease];
 };
 
-const TREE: readonly [number, number] = [10.85, 5.38];
+const TREE: readonly [number, number] = [10.9, 6.3];
 
 const KEYS: readonly (readonly Key[])[] = FAMILY.map((_, i) => {
-  const popAt = 0.4 + i * 0.1;
-  const keys: Key[] = [[popAt, 2.4 + i * 0.82, 5.25 + (i % 2) * 0.22]];
+  const popAt = 1.0 + i * 0.1;
+  const keys: Key[] = [[popAt, 2.4 + i * 0.82, 5.55 + (i % 2) * 0.22]];
   if (i < 4) {
     // Two for each half of the table: one in front of it, one behind.
     const left = i < 2;
     const side = i % 2 === 0 ? 1 : -1;
-    const y = i % 2 === 0 ? 4.62 : 3.02;
-    keys.push([1.6, (left ? 2.8 : 10.2) + side * (left ? -1 : 1) * 1.1, y], [3.4, (left ? 4.75 : 8.25) + side * (left ? -1 : 1) * 1.1, y]);
+    const y = i % 2 === 0 ? FRONT_Y : BACK_Y;
+    keys.push([1.6, (left ? 3.0 : 10.1) + side * (left ? -1 : 1) * 1.1, y], [3.4, TABLE_CX + (left ? -1 : 1) * (TABLE_W / 4) + side * (left ? -1 : 1) * 1.1, y]);
   } else if (i < 6) {
     // The tree, carried between two.
     const off = i === 4 ? -0.75 : 0.75;
-    keys.push([2.6, 6.6 + off, 5.3], [4.6, TREE[0] - 0.4 + off * 0.9, 5.2 + (i === 4 ? 0.3 : -0.25)], [5.3, TREE[0] - 0.4 + off * 0.9, 5.2 + (i === 4 ? 0.3 : -0.25)]);
+    const y = TREE[1] - 0.25 + (i === 4 ? 0.3 : -0.25);
+    keys.push([2.6, 6.6 + off, 5.95], [4.6, TREE[0] - 0.4 + off * 0.9, y], [5.3, TREE[0] - 0.4 + off * 0.9, y]);
   } else if (i < 8) {
-    keys.push([4.6, 9.3 + (i - 6) * 0.7, 5.55], [6.6, 9.3 + (i - 6) * 0.7, 5.55]);
+    keys.push([4.6, 9.2 + (i - 6) * 0.7, 6.2], [6.6, 9.2 + (i - 6) * 0.7, 6.2]);
   } else {
     // To where the dishes are kept, and back to the table.
-    keys.push([4.0, 11.3, 1.5 + (i - 8) * 1.1], [5.6, 11.3, 1.5 + (i - 8) * 1.1], [7.0, 9.6, i === 8 ? 4.65 : 3.0]);
+    keys.push([4.0, 11.3, 1.5 + (i - 8) * 1.1], [5.6, 11.3, 1.5 + (i - 8) * 1.1], [7.0, 10.0, i === 8 ? FRONT_Y : BACK_Y]);
   }
   const last = keys.at(-1);
   if (last !== undefined) keys.push([Math.max(7.4, last[0]), last[1], last[2]]);
@@ -113,20 +125,21 @@ const where = (i: number, t: number): { x: number; y: number; fx: number; fy: nu
 /** A table with a white cloth and a red runner, its middle at `cx` tiles and `w` tiles wide. */
 const drawTable = (c: C, cx: number, w: number): void => {
   const x = (cx - w / 2) * T;
-  const top = WALL + 3.25 * T - LIFT;
+  const top = WALL + TABLE_Y * T - LIFT;
   const width = w * T;
+  const d = TABLE_D * T;
   c.lineWidth = 3;
-  for (const leg of [x + 10, x + width - 18]) box(c, leg, top + T, 8, LIFT + 16, 2, '#7a4a1c');
-  box(c, x, top + T - 10, width, LIFT + 4, 4, '#e9e4d6');
+  for (const leg of [x + 10, x + width - 18]) box(c, leg, top + d, 8, LIFT + 16, 2, '#7a4a1c');
+  box(c, x, top + d - 10, width, LIFT + 4, 4, '#e9e4d6');
   // The hem of the cloth.
   c.fillStyle = '#e0162b';
-  c.fillRect(x + 2, top + T + LIFT - 12, width - 4, 4);
-  box(c, x, top, width, T, 8, '#ffffff');
+  c.fillRect(x + 2, top + d + LIFT - 12, width - 4, 4);
+  box(c, x, top, width, d, 8, '#ffffff');
   c.fillStyle = '#e0162b';
-  c.fillRect(x + 6, top + T / 2 - 9, width - 12, 18);
+  c.fillRect(x + 6, top + d / 2 - 15, width - 12, 30);
   c.fillStyle = '#ffd91a';
-  c.fillRect(x + 6, top + T / 2 - 9, width - 12, 3);
-  c.fillRect(x + 6, top + T / 2 + 6, width - 12, 3);
+  c.fillRect(x + 6, top + d / 2 - 15, width - 12, 3);
+  c.fillRect(x + 6, top + d / 2 + 12, width - 12, 3);
 };
 
 const drawTree = (c: C, x: number, baseY: number, tilt: number, now: number): void => {
@@ -186,6 +199,132 @@ const drawTree = (c: C, x: number, baseY: number, tilt: number, now: number): vo
   c.restore();
 };
 
+/** A small plate with a fork and a knife, one for everybody. */
+const drawPlate = (c: C, x: number, y: number, scale: number): void => {
+  if (scale === 0) return;
+  c.save();
+  c.translate(x, y);
+  c.scale(scale, scale);
+  c.lineWidth = 2;
+  ell(c, 0, 0, 12, 7.5, 0, '#ffffff');
+  ell(c, 0, 0, 7.5, 4.2, 0, '#f1ede0', 'rgba(26,18,16,0.35)');
+  line(c, [-17, -4, -17, 5], INK, 2);
+  line(c, [17, -4, 17, 5], INK, 2);
+  c.restore();
+};
+
+/** A dish served on the good china: soup in a tureen, the rest on gold-rimmed platters. */
+const drawServed = (c: C, id: DishId): void => {
+  c.lineWidth = 2.5;
+  if (id === 'barszcz') {
+    // The tureen: handles, a white belly, red soup, and a ladle.
+    for (const side of [-1, 1]) circ(c, side * 22, -2, 5.5, '#ffffff');
+    c.beginPath();
+    c.moveTo(-21, -6);
+    c.quadraticCurveTo(-21, 16, 0, 16);
+    c.quadraticCurveTo(21, 16, 21, -6);
+    c.closePath();
+    c.fillStyle = '#ffffff';
+    c.fill();
+    c.strokeStyle = INK;
+    c.stroke();
+    box(c, -9, 14, 18, 5, 2, '#ffffff');
+    ell(c, 0, -6, 21, 8.5, 0, '#ffffff');
+    ell(c, 0, -6, 16.5, 5.8, 0, '#b3122d');
+    line(c, [6, -7, 19, -22], INK, 5);
+    line(c, [6, -7, 19, -22], '#d7dbe0', 2.5);
+    line(c, [-15, 5, 15, 5], '#ffd91a', 2);
+    return;
+  }
+  ell(c, 0, 6, 29, 14, 0, '#ffffff');
+  ell(c, 0, 6, 24.5, 11, 0, '#ffffff', '#e0a800');
+  if (id === 'kutia') drawDish(c, 'kutia', 0, 0, 34);
+  else drawStore(c, id, 1, 0, -1, 40);
+};
+
+/** Lola the dachshund, facing right, and the teddy bear she throws about. */
+const drawLola = (c: C, x: number, y: number, now: number, running: boolean, talking: boolean): void => {
+  c.save();
+  c.translate(x, y);
+  ell(c, 0, 3, 30, 6, 0, 'rgba(26,18,16,0.25)', null);
+  const hop = running ? Math.abs(Math.sin(now * 14)) * 4 : Math.abs(Math.sin(now * 5)) * 2;
+  c.translate(0, -hop);
+  c.lineWidth = 2.5;
+  const step = running ? Math.sin(now * 14) * 4 : 0;
+  // The tail never stops.
+  const wag = Math.sin(now * 16) * 0.5;
+  line(c, [-24, -14, -32 - wag * 6, -24 + Math.abs(wag) * 4], INK, 6);
+  line(c, [-24, -14, -32 - wag * 6, -24 + Math.abs(wag) * 4], '#8a4a1c', 3);
+  for (const [lx, d] of [[-19, step], [-13, -step], [12, -step], [18, step]] as const) box(c, lx + d - 2.5, -6, 6, 9, 2.5, '#7a3f16');
+  box(c, -27, -21, 52, 15, 7.5, '#8a4a1c');
+  // A red coat for Christmas.
+  box(c, -12, -21.5, 22, 16, 3, '#e0162b');
+  c.fillStyle = '#ffffff';
+  c.fillRect(-11, -9.5, 20, 3);
+  // The head: a long snout, a hanging ear, a happy eye.
+  const nod = talking ? Math.sin(now * 18) * 1.5 : 0;
+  c.save();
+  c.translate(24, -24 + nod);
+  box(c, 2, -3, 20, 9, 4.5, '#a85a1f');
+  if (talking) box(c, 6, 5, 13, 4 + Math.abs(Math.sin(now * 18)) * 3, 2, '#e0162b');
+  circ(c, 0, -1, 10, '#8a4a1c');
+  circ(c, 22, -1, 3, INK, null);
+  circ(c, 3, -4, 1.9, INK, null);
+  ell(c, -5, 4, 5.5, 10, 0.25, '#5e2f10');
+  c.restore();
+  c.restore();
+};
+
+const drawTeddy = (c: C, x: number, y: number, spin: number): void => {
+  c.save();
+  c.translate(x, y);
+  c.rotate(spin);
+  c.lineWidth = 2;
+  for (const [dx, dy] of [[-8, 8], [8, 8], [-9, -3], [9, -3]] as const) circ(c, dx, dy, 4.5, '#c98a4b');
+  ell(c, 0, 3, 8.5, 10, 0, '#d9a066');
+  ell(c, 0, 4, 4.5, 5.5, 0, '#f3d3a4', null);
+  for (const side of [-1, 1]) circ(c, side * 7, -15, 3.8, '#c98a4b');
+  circ(c, 0, -10, 8.5, '#d9a066');
+  ell(c, 0, -7.5, 3.6, 2.8, 0, '#f3d3a4', null);
+  circ(c, 0, -8.5, 1.3, INK, null);
+  circ(c, -3.2, -12, 1.1, INK, null);
+  circ(c, 3.2, -12, 1.1, INK, null);
+  box(c, -5, -3.5, 10, 3.5, 1.5, '#e0162b');
+  c.restore();
+};
+
+/** Where Lola plays, and what she has to say, in a human voice. */
+const LOLA: readonly [number, number] = [1.75, 1.95];
+const LOLA_LINES = ['Lubię święta!', 'I misie lubię!', 'I wszystko lubię!', 'Hau! To znaczy: wesołych świąt!'];
+
+/** A wooden chair. Seen from the front its back stands behind the guest, seen from behind it covers their back. */
+const drawChair = (c: C, x: number, y: number, fromBehind: boolean, scale: number): void => {
+  if (scale === 0) return;
+  c.save();
+  c.translate(x, y);
+  c.scale(scale, scale);
+  c.lineWidth = 2.5;
+  const top = fromBehind ? -40 : -52;
+  for (const side of [-19, 13]) box(c, side, top, 6, -top + (fromBehind ? 2 : -8), 2, '#8a4a1c');
+  box(c, -21, top - 3, 42, 9, 4, '#b8551a');
+  if (fromBehind) {
+    box(c, -15, top + 12, 30, 5, 2, '#b8551a');
+    box(c, -15, top + 23, 30, 5, 2, '#b8551a');
+  } else box(c, -14, top + 6, 28, -top - 16, 2, '#a85a1f');
+  c.restore();
+};
+
+/** How far down the furniture in the way has slid: the bottom row first, then the counters from the middle. */
+const pushedOut = (t: number, tx: number, ty: number): number => {
+  const slide = (from: number, length: number, far: number): number => {
+    const k = Math.max(0, Math.min(1, (t - from) / length));
+    return k * k * far;
+  };
+  if (ty === 6 && tx > 0 && tx < 12) return slide(0.15, 0.55, 2 * T);
+  if (ty === 3 && tx > 0 && tx < 12) return slide(0.3, 0.75, 5.5 * T);
+  return 0;
+};
+
 const PRESENTS = [
   [-62, -4, 30, 28, '#e0162b', '#ffd91a'],
   [-32, 6, 24, 22, '#2d7fd6', '#ffffff'],
@@ -213,44 +352,53 @@ export const finale = (g: Game, t: number, now: number): Extra => {
   const burst = (x: number, y: number, text: string, from: number, color: string): void => {
     if (t >= from && t < from + 1) bubbles.push({ x, y, text, color, age: t - from, kind: 'pow', tilt: -0.08, size: 1.2 });
   };
-  burst(6.5, 5.6, 'DING DONG!', 0, '#ffd91a');
-  burst(6.5, 3.4, 'SZUR!', 1.0, '#ffffff');
-  burst(4.6, 3.5, 'SZUR!', 2.2, '#ffffff');
-  burst(9.4, 4.6, 'WESOŁYCH ŚWIĄT!', 5.3, '#7be04a');
+  burst(6.5, 2.4, 'DING DONG!', 0, '#ffd91a');
+  burst(6.5, 5.4, 'SZUR!', 0.3, '#ffffff');
+  burst(6.7, 2.6, 'SZUR!', 2.2, '#ffffff');
+  burst(9.2, 5.2, 'WESOŁYCH ŚWIĄT!', 5.3, '#7be04a');
+
+  // What was cooked goes to the table one by one, and leaves the place where it was kept.
+  const set: DishId[] = DISHES.flatMap((d) => Array.from({ length: Math.min(3, g.stored[d.id].length) }, () => d.id));
+  const taken: Extra['taken'] = {};
+  set.forEach((id, k) => {
+    if (t >= 6 + k * 0.25) taken[id] = (taken[id] ?? 0) + 1;
+  });
 
   // The table: two halves pushed together.
   if (t > 1.4) {
     const [left, right] = halves(t);
     const joined = t >= 3.4;
     actors.push({
-      y: 4.2,
+      y: 4.7,
       draw: ((c: C) => {
-        if (joined) drawTable(c, 6.5, 7);
+        if (joined) drawTable(c, TABLE_CX, TABLE_W);
         else {
-          drawTable(c, left, 3.5);
-          drawTable(c, right, 3.5);
+          drawTable(c, left, TABLE_W / 2);
+          drawTable(c, right, TABLE_W / 2);
         }
         if (!joined) return;
         // What was cooked, set out along the table, and two candles.
-        const set: DishId[] = DISHES.flatMap((d) => Array.from({ length: Math.min(3, g.stored[d.id].length) }, () => d.id));
-        const top = WALL + 3.25 * T - LIFT + T / 2;
+        const edge = WALL + TABLE_Y * T - LIFT;
+        const top = edge + (TABLE_D * T) / 2;
+        // A plate for everybody, one for the cook at the head of the table, and one where nobody sits.
+        const places = [...FAMILY.map((_, i) => seat(i)), EMPTY];
+        places.forEach(([sx, sy], k) => drawPlate(c, sx * T, sy === BACK_Y ? edge + 15 : edge + TABLE_D * T - 14, pop(t, 6.8 + k * 0.1)));
+        drawPlate(c, (TABLE_CX - TABLE_W / 2) * T + 22, top, pop(t, 8));
         set.forEach((id, k) => {
           const scale = pop(t, 6 + k * 0.25);
           if (scale === 0) return;
-          const x = (3.45 + (set.length === 1 ? 3.05 : (k * 6.1) / (set.length - 1))) * T;
+          const x = (TABLE_CX + (set.length === 1 ? 0 : (k / (set.length - 1) - 0.5) * (TABLE_W - 1.7)) + 0.2) * T;
           c.save();
           c.translate(x, top - 2);
           c.scale(scale, scale);
-          if (id === 'barszcz') drawItem(c, { ...mk('pot', ['barszcz']), phase: 'done' }, 0, 0, 46);
-          else if (id === 'kutia') drawDish(c, 'kutia', 0, 0, 38);
-          else drawStore(c, id, 1, 0, 0, 44);
+          drawServed(c, id);
           c.restore();
         });
         if (set.length === 0 && t > 6.5) {
           c.font = "20px 'Bangers', Impact, sans-serif";
           c.textAlign = 'center';
           c.fillStyle = INK;
-          c.fillText('PUSTO...', 6.5 * T, top + 2);
+          c.fillText('PUSTO...', TABLE_CX * T, top + 2);
         }
       }),
     });
@@ -265,7 +413,7 @@ export const finale = (g: Game, t: number, now: number): Extra => {
     const carriedY = a !== undefined && b !== undefined ? WALL + ((a.y + b.y) / 2) * T - 16 : 0;
     const x = carriedX + (TREE[0] * T - carriedX) * standing;
     const y = carriedY + (WALL + TREE[1] * T + 6 - carriedY) * standing;
-    actors.push({ y: t < 4.6 ? 5.45 : TREE[1], draw: ((c: C) => drawTree(c, x + (1 - standing) * 60, y, -1.35 * (1 - standing), now)) });
+    actors.push({ y: t < 4.6 ? 5.9 : TREE[1], draw: ((c: C) => drawTree(c, x + (1 - standing) * 60, y, -1.35 * (1 - standing), now)) });
     actors.push({
       y: TREE[1] + 0.2,
       draw: ((c: C) => {
@@ -286,6 +434,49 @@ export const finale = (g: Game, t: number, now: number): Extra => {
         });
       }),
     });
+  }
+
+  // A chair for everybody, brought to the table just before they sit down.
+  FAMILY.forEach((look, i) => {
+    const [sx, sy] = seat(i);
+    const front = i % 2 === 1;
+    const scale = pop(t, 7.5 + i * 0.12) * (0.8 + look.scale * 0.2);
+    actors.push({ y: sy + (front ? 0.06 : -0.06), draw: ((c: C) => drawChair(c, sx * T, WALL + sy * T, front, scale)) });
+  });
+
+  {
+    const scale = pop(t, 7.5 + 10 * 0.12);
+    actors.push({ y: EMPTY[1] - 0.06, draw: ((c: C) => drawChair(c, EMPTY[0] * T, WALL + EMPTY[1] * T, false, scale)) });
+  }
+
+  // Lola runs in with the family, takes her teddy bear to the corner and tells everybody how she likes it all.
+  if (t > 1.2) {
+    const k = Math.max(0, Math.min(1, (t - 1.2) / 1.8));
+    const lx = 6.5 + (LOLA[0] - 6.5) * k;
+    const ly = 5.6 + (LOLA[1] - 5.6) * k;
+    const say = t < 7.5 ? -1 : Math.floor((t - 7.5) / 2.6);
+    const talking = say >= 0 && (t - 7.5) % 2.6 < 2;
+    actors.push({
+      y: ly,
+      draw: ((c: C) => {
+        const px = lx * T;
+        const py = WALL + ly * T;
+        if (k < 1) {
+          // Still running, the bear in her teeth.
+          c.save();
+          c.translate(px, py);
+          c.scale(-1, 1);
+          drawLola(c, 0, 0, now, true, false);
+          drawTeddy(c, 44, -26 - Math.abs(Math.sin(now * 14)) * 4, 1.2);
+          c.restore();
+          return;
+        }
+        drawLola(c, px, py, now, false, talking);
+        const toss = (now * 0.9) % 1;
+        drawTeddy(c, px + 52, py - 12 - Math.sin(toss * Math.PI) * 34, toss * Math.PI * 2);
+      }),
+    });
+    if (talking) bubbles.push({ x: lx + 1.5, y: ly - 1.0, text: LOLA_LINES[say % LOLA_LINES.length] ?? '', color: '#ffe9a8', age: (t - 7.5) % 2.6, kind: 'say', tilt: 0, size: 0.9 });
   }
 
   // The family.
@@ -320,24 +511,24 @@ export const finale = (g: Game, t: number, now: number): Extra => {
   const k = Math.max(0, Math.min(1, (t - 7) / 2));
   const start = cookStart.get(g) ?? { x: p.x, y: p.y };
   cookStart.set(g, start);
-  p.x = start.x + (11.05 - start.x) * k;
-  p.y = start.y + (3.9 - start.y) * k;
+  p.x = start.x + (2.3 - start.x) * k;
+  p.y = start.y + (3.95 - start.y) * k;
   p.held = null;
   p.vx = 0;
   p.vy = 0;
   p.moving = k > 0 && k < 1;
   p.walk = t;
   if (k > 0) {
-    p.fx = k < 1 ? Math.sign(11.05 - start.x) || -1 : -1;
+    p.fx = k < 1 ? Math.sign(2.3 - start.x) || 1 : 1;
     p.fy = 0;
   }
   p.working = cookSpeaks;
   if (cookSpeaks) {
     const text = COOK_LINES[Math.floor(turn / 5) % COOK_LINES.length] ?? '';
-    bubbles.push({ x: p.x - 0.6, y: p.y - 1.45, text, color: '#ffffff', age: t - ARGUE - turn * LINE_TIME, kind: 'say', tilt: 0, size: 1 });
+    bubbles.push({ x: p.x + 1.1, y: p.y - 1.45, text, color: '#ffffff', age: t - ARGUE - turn * LINE_TIME, kind: 'say', tilt: 0, size: 1 });
   }
 
-  return { noIsland: t > 1, actors, bubbles };
+  return { shift: (tx, ty) => pushedOut(t, tx, ty), taken, actors, bubbles };
 };
 
 const cookStart = new WeakMap<Game, { x: number; y: number }>();
